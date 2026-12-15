@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<link rel="icon" type="image/png" href="brand-logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="SmartGrid Sentinel — AI-powered electricity theft detection command center. Monitor consumers, tracts, satellite data and blockchain evidence."/>
+<title>SmartGrid Sentinel — Command Center</title>
+<!-- Google Fonts: Space Grotesk, JetBrains Mono, Inter -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"/>
+<script>document.documentElement.setAttribute('data-theme',localStorage.getItem('sgs-theme')||'dark');document.documentElement.setAttribute('data-palette',localStorage.getItem('sgs-palette')||'aurora-emerald');</script>
+<style>
+/* ── Home-specific styles ── */
+@keyframes mapScanX {
+  0%   { left: -2px; opacity: 0; }
+  5%   { opacity: 1; }
+  95%  { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.map-scan-overlay {
+  position: absolute; inset: 0;
+  pointer-events: none; overflow: hidden;
+  border-radius: var(--radius); z-index: 10;
+}
+.map-scan-line {
+  position: absolute; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(to bottom, transparent 0%, rgba(152,94,109,.22) 15%, rgba(152,94,109,.85) 50%, rgba(152,94,109,.22) 85%, transparent 100%);
+  box-shadow: 0 0 8px 3px rgba(152,94,109,.48);
+  animation: mapScanX 5s linear infinite;
+}
+.map-scan-shadow {
+  position: absolute; top: 0; bottom: 0; width: 70px;
+  background: linear-gradient(to right, transparent 0%, rgba(152,135,143,.06) 100%);
+  transform: translateX(-100%);
+  animation: mapScanX 5s linear infinite;
+  animation-delay: -0.06s;
+}
+/* Architecture cards */
+.arch-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px 18px;
+  transition: border-color var(--transition), background var(--transition);
+}
+.arch-card:hover { border-color: var(--border-hi); }
+.arch-card-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; margin-bottom: 5px; font-size: 12.5px; }
+.arch-card-body { color: var(--text-muted); line-height: 1.6; font-size: 12px; }
+/* Light: white card, clean border */
+[data-theme="light"] .arch-card { background: #ffffff; border-color: var(--border); }
+[data-theme="light"] .arch-card:hover { border-color: var(--border-hi); background: #f8f9fb; }
+/* Hide scanline shadow in light mode */
+[data-theme="light"] .map-scan-shadow { display: none; }
+.stats-donut-layout {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 20px;
+  align-items: center;
+}
+@media(max-width: 960px) {
+  .stats-donut-layout { grid-template-columns: 1fr; }
+}
+.module-card {
+  animation: fadeInUp .4s cubic-bezier(.22, 1, .36, 1) both;
+}
+.module-card:nth-child(1) { animation-delay: 40ms; }
+.module-card:nth-child(2) { animation-delay: 90ms; }
+.module-card:nth-child(3) { animation-delay: 140ms; }
+.module-card:nth-child(4) { animation-delay: 190ms; }
+.module-card:nth-child(5) { animation-delay: 240ms; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon" data-logo="brand"></div>
+    <div class="sidebar-logo-text">
+      <div class="sidebar-logo-title">SMARTGRID</div>
+      <div class="sidebar-logo-sub">SENTINEL v1.2</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Navigation</div>
+    <a class="nav-item" data-page="landing.html" href="landing.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Home
+    </a>
+    <a class="nav-item" data-page="index.html" href="index.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> Command Center
+    </a>
+    <a class="nav-item" data-page="consumer.html" href="consumer.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Consumer Risk
+    </a>
+    <a class="nav-item" data-page="consumers.html" href="consumers.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Consumers &amp; Notices
+    </a>
+    <a class="nav-item" data-page="tract.html" href="tract.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> Tract Theft Tracker
+    </a>
+    <a class="nav-item" data-page="satellite.html" href="satellite.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 6a6 6 0 0 1 6 6"/><path d="M12 10a2 2 0 0 1 2 2"/><circle cx="5" cy="19" r="2"/><line x1="7" y1="17" x2="19" y2="5"/></svg></span> Satellite Analysis
+    </a>
+    <a class="nav-item" data-page="evidence.html" href="evidence.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1" fill="currentColor" stroke="none"/></svg></span> Evidence Ledger
+    </a>
+    <a class="nav-item" data-page="simulate.html" href="simulate.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v11l7 7 7-7V3h-4"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M6 17.5c1-1 2-1.5 3-1s2 1.5 3 1 2-1.5 3-1"/></svg></span> Simulation Lab
+    </a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="chain-status-sidebar">
+      <div class="chain-dot" id="chainDot"></div>
+      <div class="chain-status-text" id="chainStatusText">CHECKING…</div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main-wrap">
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <button class="hamburger" id="hamburger">☰</button>
+      <div class="feature-logo-badge" data-logo="command"></div>
+      <div>
+        <div class="page-title">Command Center</div>
+        <div class="page-subtitle">System overview, risk distribution &amp; quick access</div>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <div class="api-status">
+        <div class="status-dot" id="apiStatusDot"></div>
+        <span id="apiStatusText">CONNECTING…</span>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="Switch to Light Mode" aria-label="Toggle theme"></button>
+      <div class="refresh-pill">↻ <span id="refreshCountdown">30s</span></div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content page-wrap">
+
+    <!-- Header Summary -->
+    <div class="hero" style="margin-bottom:24px;padding:22px 26px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <div>
+          <h1 style="margin:0 0 6px;font-size:22px;">SmartGrid Sentinel</h1>
+          <p class="hero-sub" style="margin:0;">
+            Real-time electricity theft monitoring across meters, transmission lines, and satellite radiance.
+          </p>
+        </div>
+        <!-- System health -->
+        <div class="health-bar" id="healthBar" style="margin-top:0;">
+          <div class="health-item"><div class="health-dot"></div> API</div>
+          <div class="health-item"><div class="health-dot" id="mlDot"></div> <span id="mlStatus">ML LOADING…</span></div>
+          <div class="health-item"><div class="health-dot" id="bcDot"></div> <span id="bcStatus">BLOCKCHAIN…</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Stats + Risk Donut -->
+    <div class="panel" style="margin-bottom:24px;">
+      <div class="panel-title">Live Grid Statistics &amp; Risk Distribution</div>
+      <div class="stats-donut-layout">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="stat-grid-4" id="liveStats">
+            <div class="stat total"><div class="stat-num" id="s-total">—</div><div class="stat-label">Total Consumers</div></div>
+            <div class="stat critical"><div class="stat-num" id="s-critical">—</div><div class="stat-label">Critical Alerts</div></div>
+            <div class="stat cases"><div class="stat-num" id="s-cases">—</div><div class="stat-label">Open Cases</div></div>
+            <div class="stat chain"><div class="stat-num" id="s-chain">—</div><div class="stat-label">Blockchain Blocks</div></div>
+          </div>
+          <div class="stat-grid-4">
+            <div class="stat high-risk"><div class="stat-num" id="s-highrisk">—</div><div class="stat-label">High Risk</div></div>
+            <div class="stat suspicious"><div class="stat-num" id="s-suspicious">—</div><div class="stat-label">Suspicious</div></div>
+            <div class="stat normal"><div class="stat-num" id="s-normal">—</div><div class="stat-label">Normal</div></div>
+            <div class="stat total" style="--accent:var(--cyan)"><div class="stat-num" id="s-verified" style="font-size:14px;padding-top:4px">—</div><div class="stat-label">Chain Status</div></div>
+          </div>
+          <div id="dayNightSummaryStrip" style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;">☀️🌙 Day vs. Night Theft Schedule</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:11px;">
+              <a href="consumers.html?schedule=day" style="text-decoration:none;color:var(--yellow);font-weight:700;">☀️ Day Thieves: <span id="dn-day">—</span></a>
+              <span style="color:var(--text-dim);">·</span>
+              <a href="consumers.html?schedule=night" style="text-decoration:none;color:var(--purple);font-weight:700;">🌙 Night Thieves: <span id="dn-night">—</span></a>
+              <span style="color:var(--text-dim);">·</span>
+              <a href="consumers.html?schedule=continuous" style="text-decoration:none;color:var(--red);font-weight:700;">🔄 24×7: <span id="dn-cont">—</span></a>
+            </div>
+          </div>
+        </div>
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;">Grid Risk Breakdown</div>
+          <svg id="riskDonut" viewBox="0 0 120 120" width="124" height="124">
+            <circle cx="60" cy="60" r="44" fill="none" stroke="var(--border)" stroke-width="14"/>
+          </svg>
+          <div id="donutLegend" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--text-muted);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module Cards -->
+    <div style="margin-bottom:24px;">
+      <div class="panel-title" style="margin-bottom:16px;">Detection Modules</div>
+      <div class="module-grid">
+        <a class="module-card consumer" href="consumer.html">
+          <div class="card-icon-svg" data-logo="consumer"></div>
+          <div class="card-title">Consumer Risk Monitor</div>
+          <div class="card-desc">Live GPS heatmap, priority queue, and 3-model AI scoring.</div>
+          <div class="card-arrow">Open Monitor →</div>
+        </a>
+        <a class="module-card consumer" href="consumers.html">
+          <div class="card-icon-svg" data-logo="directory"></div>
+          <div class="card-title">Consumers &amp; Notices</div>
+          <div class="card-desc">All consumer profiles, addresses, supply vs. consume &amp; theft notices.</div>
+          <div class="card-arrow">Open Registry →</div>
+        </a>
+        <a class="module-card tract" href="tract.html">
+          <div class="card-icon-svg" data-logo="tract"></div>
+          <div class="card-title">Tract Theft Tracker</div>
+          <div class="card-desc">Substation-to-meter energy balance across 1,000 tracts.</div>
+          <div class="card-arrow">Open Tracker →</div>
+        </a>
+        <a class="module-card satellite" href="satellite.html">
+          <div class="card-icon-svg" data-logo="satellite"></div>
+          <div class="card-title">Satellite Analysis</div>
+          <div class="card-desc">NASA VIIRS nighttime radiance vs. billed meter usage.</div>
+          <div class="card-arrow">Open Satellite →</div>
+        </a>
+        <a class="module-card evidence" href="evidence.html">
+          <div class="card-icon-svg" data-logo="evidence"></div>
+          <div class="card-title">Evidence Ledger</div>
+          <div class="card-desc">SHA-256 hash-chain sealing and instant case verification.</div>
+          <div class="card-arrow">Open Ledger →</div>
+        </a>
+        <a class="module-card simulate" href="simulate.html">
+          <div class="card-icon-svg" data-logo="simulate"></div>
+          <div class="card-title">Simulation Lab</div>
+          <div class="card-desc">9-parameter theft simulator and Groq AI FIR copilot.</div>
+          <div class="card-arrow">Open Lab →</div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Bottom row: Priority alerts + AI info -->
+    <div class="grid-full" style="min-height:auto;position:relative;">
+      <div class="panel">
+        <div class="panel-title red">Top Priority Alerts</div>
+        <div class="alert-feed" id="alertFeed">
+          <div style="text-align:center;padding:20px;color:var(--text-dim)"><span class="spinner"></span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Detection Architecture</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div class="arch-card">
+            <div class="arch-card-title" style="color:var(--blue);">⚡ Layer 1 — Consumer AI Ensemble</div>
+            <div class="arch-card-body">Random Forest (35%) + Gradient Boosting (35%) + MLP Autoencoder (30%) scoring 9 engineered features per meter.</div>
+          </div>
+          <div class="arch-card">
+            <div class="arch-card-title" style="color:var(--orange);">🔌 Layer 2 — Transmission Tract Balance</div>
+            <div class="arch-card-body">Detects theft on the wire between substation and meter. Invisible to meter-only detection systems.</div>
+          </div>
+          <div class="arch-card">
+            <div class="arch-card-title" style="color:var(--purple);">🛰️ Layer 3 — Satellite Multimodal</div>
+            <div class="arch-card-body">NASA VIIRS VNP46A1 nighttime radiance fused with AI ensemble score, weighted by cloud-cover confidence.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+async function loadHome() {
+  try {
+    const res = await fetch(`${API}/dashboard/summary`);
+    if (!res.ok) throw new Error(`Summary HTTP ${res.status}`);
+    const s = await res.json();
+
+    // Stats with animated counters
+    animateCount(document.getElementById('s-total'),    s.total_consumers || 0);
+    animateCount(document.getElementById('s-critical'), s.critical || 0);
+    animateCount(document.getElementById('s-cases'),    s.open_cases || 0);
+    animateCount(document.getElementById('s-chain'),    s.blockchain_length || 0);
+    animateCount(document.getElementById('s-highrisk'), s.high_risk || 0);
+    animateCount(document.getElementById('s-suspicious'), s.suspicious || 0);
+    animateCount(document.getElementById('s-normal'),   s.normal || 0);
+
+    const chainVerified = s.blockchain_status === 'VERIFIED';
+    document.getElementById('s-verified').textContent = s.blockchain_status || '—';
+    document.getElementById('s-verified').style.color = chainVerified ? 'var(--green)' : 'var(--red)';
+
+    // System health
+    document.getElementById('mlStatus').textContent  = s.ml_trained ? 'ML READY' : 'ML TRAINING…';
+    document.getElementById('mlDot').className  = 'health-dot' + (s.ml_trained ? '' : ' warn');
+    document.getElementById('bcStatus').textContent  = chainVerified ? 'CHAIN VERIFIED' : 'CHAIN WARN';
+    document.getElementById('bcDot').className  = 'health-dot' + (chainVerified ? '' : ' warn');
+
+    renderRiskDonut(s);
+  } catch(e) {
+    console.warn('API error:', e);
+  }
+
+  // Day vs Night Theft Classifier breakdown
+  try {
+    const dnRes = await fetch(`${API}/day-night/summary?limit=6`);
+    if (dnRes.ok) {
+      const dn = await dnRes.json();
+      const dEl = document.getElementById('dn-day');
+      const nEl = document.getElementById('dn-night');
+      const cEl = document.getElementById('dn-cont');
+      if (dEl) dEl.textContent = dn.day_thief_count ?? 0;
+      if (nEl) nEl.textContent = dn.night_thief_count ?? 0;
+      if (cEl) cEl.textContent = dn.continuous_thief_count ?? 0;
+    }
+  } catch (e) {}
+
+  // Priority queue (top 8)
+  const feed = document.getElementById('alertFeed');
+  try {
+    const pqRes = await fetch(`${API}/priority-queue?limit=8`);
+    if (!pqRes.ok) throw new Error(`Priority queue HTTP ${pqRes.status}`);
+    const rows = await pqRes.json();
+    if (!rows.length) { feed.innerHTML = '<div style="text-align:center;color:var(--text-dim);padding:16px;">No data yet.</div>'; return; }
+    feed.innerHTML = rows.map(r => {
+      const color = BAND_COLOR[r.risk_band] || '#888';
+      const shortCode = r.consumer_code.slice(0, 16) + (r.consumer_code.length > 16 ? '…' : '');
+      const score = Math.round(r.risk_score || 0);
+      return `<a class="alert-item" href="consumer.html?code=${encodeURIComponent(r.consumer_code)}" style="text-decoration:none">
+        <div class="alert-item-dot" style="background:${color};box-shadow:0 0 6px ${color}"></div>
+        <div class="alert-item-body">
+          <span class="alert-code">${shortCode}</span>
+          <span class="alert-desc">${r.zone || '—'} &middot; ${r.risk_band}</span>
+        </div>
+        <span class="alert-score" style="color:${color}">${score}</span>
+        <span class="badge badge-${BC(r.risk_band)}" style="flex-shrink:0">${r.risk_band}</span>
+      </a>`;
+    }).join('');
+  } catch(e) {
+    if (feed) feed.innerHTML = '<div class="error-msg">Unable to load priority queue.</div>';
+  }
+}
+
+function renderRiskDonut(s) {
+  const svg = document.getElementById('riskDonut');
+  const legend = document.getElementById('donutLegend');
+  if (!svg || !s.total_consumers) return;
+  const total = s.total_consumers || 1;
+  const segs = [
+    { label: 'Crit', val: s.critical || 0, color: '#e03c54' },
+    { label: 'High', val: s.high_risk || 0, color: '#e8732a' },
+    { label: 'Susp', val: s.suspicious || 0, color: '#f5a623' },
+    { label: 'Norm', val: s.normal || 0, color: '#22c97a' },
+  ];
+  const r = 44, C = 2 * Math.PI * r;
+  let offset = 0;
+  let circles = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--border)" stroke-width="14"/>`;
+  segs.forEach(seg => {
+    if (!seg.val) return;
+    const len = (seg.val / total) * C;
+    circles += `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${seg.color}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+    offset += len;
+  });
+  const flagged = (s.critical || 0) + (s.high_risk || 0);
+  circles += `<text x="60" y="57" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono" font-size="16" font-weight="800">${flagged}</text>`;
+  circles += `<text x="60" y="71" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8">HIGH/CRIT</text>`;
+  svg.innerHTML = circles;
+  legend.innerHTML = segs.map(seg => `<span><b style="color:${seg.color}">●</b> ${seg.label} ${seg.val}</span>`).join('');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadHome();
+  startCountdown(loadHome);
+});
+</script>
+</body>
+</html>

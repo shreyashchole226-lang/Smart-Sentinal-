@@ -1,0 +1,10 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.10",
+  "pythonPlatform": "Windows",
+  "include": ["app", "dashboard"],
+  "exclude": [".venv", "data", "__pycache__"],
+  "reportMissingImports": "none",
+  "reportMissingModuleSource": "none"
+}

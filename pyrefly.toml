@@ -1,0 +1,6 @@
+[pyrefly]
+python_interpreter = ".venv/Scripts/python.exe"
+
+[tool.pyrefly]
+python_interpreter = ".venv/Scripts/python.exe"
+

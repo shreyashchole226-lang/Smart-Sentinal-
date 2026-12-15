@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<link rel="icon" type="image/png" href="brand-logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="SmartGrid Sentinel — Satellite Analysis & Satellite View. NASA VIIRS nighttime radiance map and meter kWh mismatch detection."/>
+<title>Satellite Analysis — SmartGrid Sentinel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="shared.css"/>
+<script>document.documentElement.setAttribute('data-theme',localStorage.getItem('sgs-theme')||'dark');document.documentElement.setAttribute('data-palette',localStorage.getItem('sgs-palette')||'aurora-emerald');</script>
+<style>
+.grid-sat { display:grid; grid-template-columns:360px 1fr; gap:22px; min-height:calc(100vh - var(--header-h) - 64px); }
+.sat-panel-left  { overflow-y:auto; display:flex; flex-direction:column; gap:16px; }
+.sat-panel-right { overflow-y:auto; display:flex; flex-direction:column; gap:18px; }
+@media(max-width:980px){ .grid-sat{ grid-template-columns:1fr; min-height:auto; } }
+
+.sat-controls { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.sat-search {
+  flex:1; min-width:130px; background:var(--surface-2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:6px 10px; color:var(--text);
+  font-family:'JetBrains Mono',monospace; font-size:11px; outline:none;
+}
+.sat-search:focus { border-color:var(--purple); }
+.sat-pill {
+  padding:4px 9px; border-radius:3px; border:1px solid var(--border);
+  background:var(--surface-2); color:var(--text-muted);
+  font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; cursor:pointer;
+}
+.sat-pill.active { border-color:var(--purple); background:var(--purple-bg); color:var(--purple); }
+
+/* Interactive Satellite Map View */
+.sat-map-card {
+  position:relative; border-radius:var(--radius-sm); overflow:hidden;
+  border:1px solid var(--border); background:var(--surface-2);
+}
+.sat-map-toolbar {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  padding:10px 14px; border-bottom:1px solid var(--border); background:var(--surface-3);
+}
+#satMap { width:100%; height:290px; position:relative; }
+.leaflet-container { background:var(--surface-2) !important; }
+.sgs-tooltip {
+  background:var(--surface-3) !important; color:var(--text) !important;
+  border:1px solid var(--border-2) !important; border-radius:4px !important;
+  font-family:'JetBrains Mono',monospace !important; font-size:11px !important;
+  padding:4px 8px !important; box-shadow:var(--shadow-lg) !important;
+}
+
+/* Nighttime Radiance dark filter mode on satellite tiles */
+.sat-night-mode .leaflet-tile-pane {
+  filter: brightness(0.45) contrast(1.35) saturate(0.75) hue-rotate(195deg);
+}
+
+@keyframes radarSweep {
+  0%   { left: -4px;  opacity: 0; }
+  4%   { opacity: 1; }
+  96%  { opacity: 1; }
+  100% { left: 100%;  opacity: 0; }
+}
+.radar-scan-line {
+  position:absolute; top:0; bottom:0; width:2px;
+  background:linear-gradient(to bottom, transparent, rgba(139,92,246,.85), transparent);
+  box-shadow:0 0 12px 3px rgba(139,92,246,.5);
+  animation:radarSweep 6s linear infinite; z-index:420; pointer-events:none;
+}
+.sat-scan-overlay { position:absolute; inset:0; pointer-events:none; z-index:420; overflow:hidden; }
+
+.sat-row {
+  animation: rowFadeIn .3s cubic-bezier(.4,0,.2,1) both;
+  animation-delay: calc(var(--row-i, 0) * 20ms);
+}
+.sat-row:hover {
+  transform: translateX(2px) !important;
+  box-shadow: 2px 0 14px rgba(155,124,245,.12), inset 0 0 12px rgba(155,124,245,.04) !important;
+  border-color: rgba(155,124,245,.25) !important;
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon" data-logo="brand"></div>
+    <div class="sidebar-logo-text">
+      <div class="sidebar-logo-title">SMARTGRID</div>
+      <div class="sidebar-logo-sub">SENTINEL v1.2</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Navigation</div>
+    <a class="nav-item" data-page="landing.html" href="landing.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Home</a>
+    <a class="nav-item" data-page="index.html" href="index.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> Command Center</a>
+    <a class="nav-item" data-page="consumer.html" href="consumer.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Consumer Risk</a>
+    <a class="nav-item" data-page="consumers.html" href="consumers.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Consumers &amp; Notices</a>
+    <a class="nav-item" data-page="tract.html" href="tract.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> Tract Theft Tracker</a>
+    <a class="nav-item" data-page="satellite.html" href="satellite.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 6a6 6 0 0 1 6 6"/><path d="M12 10a2 2 0 0 1 2 2"/><circle cx="5" cy="19" r="2"/><line x1="7" y1="17" x2="19" y2="5"/></svg></span> Satellite Analysis</a>
+    <a class="nav-item" data-page="evidence.html" href="evidence.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1" fill="currentColor" stroke="none"/></svg></span> Evidence Ledger</a>
+    <a class="nav-item" data-page="simulate.html" href="simulate.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v11l7 7 7-7V3h-4"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M6 17.5c1-1 2-1.5 3-1s2 1.5 3 1 2-1.5 3-1"/></svg></span> Simulation Lab</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="chain-status-sidebar">
+      <div class="chain-dot" id="chainDot"></div>
+      <div class="chain-status-text" id="chainStatusText">CHECKING…</div>
+    </div>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <button class="hamburger" id="hamburger">☰</button>
+      <div class="feature-logo-badge" data-logo="satellite"></div>
+      <div>
+        <div class="page-title">Satellite Analysis &amp; Satellite View</div>
+        <div class="page-subtitle">NASA VIIRS nighttime radiance vs. meter usage</div>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <div class="api-status"><div class="status-dot" id="apiStatusDot"></div><span id="apiStatusText">CONNECTING…</span></div>
+      <button class="theme-toggle" id="themeToggle" title="Switch Theme" aria-label="Toggle theme"></button>
+      <div class="refresh-pill">↻ <span id="refreshCountdown">30s</span></div>
+    </div>
+  </div>
+
+  <div class="content page-wrap">
+    <div class="grid-sat">
+
+      <!-- LEFT: Satellite ranked list + Search/Scan -->
+      <section class="panel sat-panel-left">
+        <div class="panel-title purple">Satellite Mismatch Ranking</div>
+        <div class="stat-grid" id="satSummary">
+          <div class="stat critical"><div class="stat-num" id="ss-critical">—</div><div class="stat-label">Critical</div></div>
+          <div class="stat high-risk"><div class="stat-num" id="ss-highrisk">—</div><div class="stat-label">High Risk</div></div>
+          <div class="stat suspicious"><div class="stat-num" id="ss-suspicious">—</div><div class="stat-label">Suspicious</div></div>
+          <div class="stat normal"><div class="stat-num" id="ss-normal">—</div><div class="stat-label">Normal</div></div>
+        </div>
+
+        <div class="sat-controls">
+          <input type="text" class="sat-search" id="satSearch" placeholder="Filter or scan consumer code…" oninput="renderSatList()" onkeydown="if(event.key==='Enter') scanOrSelectInput()"/>
+          <button class="btn-sm" onclick="scanOrSelectInput()" title="Scan consumer via /api/satellite/scan/{code}">🛰️ Scan</button>
+        </div>
+
+        <div class="sat-controls">
+          <button class="sat-pill active" id="sp-all" onclick="setSatFilter('ALL', this)">All</button>
+          <button class="sat-pill" id="sp-flag" onclick="setSatFilter('FLAGGED', this)">Flagged Only</button>
+          <button class="sat-pill" id="sp-crit" onclick="setSatFilter('Critical', this)">Critical</button>
+          <span class="data-source-badge data-source-SIM" id="dataSourceBadge" style="margin-left:auto">🛰 SIMULATED</span>
+        </div>
+
+        <div class="sat-list-wrap" id="satListWrap">
+          <div style="text-align:center;padding:30px;color:var(--text-dim)"><span class="spinner"></span></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Interactive Satellite Map View + Consumer Detail -->
+      <section class="panel sat-panel-right">
+        <!-- Interactive Satellite View Map -->
+        <div class="sat-map-card" id="satMapCard">
+          <div class="sat-map-toolbar">
+            <div class="panel-title purple" style="margin:0;border:none;padding:0;">🛰️ Live Satellite View (VIIRS Radiance Overlay)</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="sat-pill active" id="sv-imagery" onclick="setSatMapMode('imagery')">🛰️ Satellite</button>
+              <button class="sat-pill" id="sv-night" onclick="setSatMapMode('night')">🌙 Night VIIRS</button>
+              <button class="sat-pill" id="sv-street" onclick="setSatMapMode('street')">🗺️ Street</button>
+              <button class="sat-pill active" id="sv-heat" onclick="toggleSatHeat()">🔥 Radiance Glow</button>
+              <button class="sat-pill" onclick="fitSatMap()">🎯 Fit</button>
+            </div>
+          </div>
+          <div style="position:relative;">
+            <div class="sat-scan-overlay"><div class="radar-scan-line"></div></div>
+            <div id="satMap"></div>
+          </div>
+        </div>
+
+        <div class="panel-title purple" style="margin-top:2px;">Satellite Detail — Radiance vs Meter</div>
+        <div id="satDetail">
+          <div class="detail-placeholder">
+            <div class="icon">🛰️</div>
+            <div>Select a marker or consumer row to inspect radiance vs. meter usage.</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="shared.js"></script>
+<script>
+const HEX_COLOR = { Normal:'#22c97a', Suspicious:'#f5a623', 'High Risk':'#e8732a', Critical:'#e03c54' };
+let allSatData = [];
+let selectedSatCode = null;
+let satFilter = 'ALL';
+let satMap = null;
+let satTiles = {};
+let satMarkers = null;
+let satHeatLayer = null;
+let satHeatEnabled = true;
+let satFocusRing = null;
+let satMapMode = 'imagery';
+let firstSatLoad = false;
+
+function initSatMap() {
+  if (!window.L || satMap) return;
+  satMap = L.map('satMap', { zoomControl: true, preferCanvas: true }).setView([18.5204, 73.8567], 12);
+  satTiles.imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri', maxNativeZoom: 18, maxZoom: 19
+  });
+  satTiles.labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 16, maxZoom: 19, opacity: 0.9
+  });
+  satTiles.street = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri', maxNativeZoom: 16, maxZoom: 19
+    }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxNativeZoom: 16, maxZoom: 19
+    })
+  ]);
+  satMarkers = L.layerGroup().addTo(satMap);
+  setSatMapMode('imagery');
+  setTimeout(() => satMap && satMap.invalidateSize(), 150);
+}
+
+function setSatMapMode(mode) {
+  satMapMode = mode;
+  ['imagery', 'night', 'street'].forEach(m => document.getElementById(`sv-${m}`).classList.toggle('active', m === mode));
+  const card = document.getElementById('satMapCard');
+  card.classList.toggle('sat-night-mode', mode === 'night');
+  if (!satMap) return;
+  Object.values(satTiles).forEach(tl => { if (satMap.hasLayer(tl)) satMap.removeLayer(tl); });
+  if (mode === 'street') {
+    satTiles.street.addTo(satMap);
+  } else {
+    satTiles.imagery.addTo(satMap);
+    satTiles.labels.addTo(satMap);
+  }
+}
+
+function toggleSatHeat() {
+  satHeatEnabled = !satHeatEnabled;
+  document.getElementById('sv-heat').classList.toggle('active', satHeatEnabled);
+  renderSatMapPoints();
+}
+
+function fitSatMap() {
+  if (!satMap || !allSatData.length) return;
+  const pts = getFilteredSat();
+  if (!pts.length) return;
+  satMap.fitBounds(L.latLngBounds(pts.map(p => [p.latitude, p.longitude])).pad(0.1));
+}
+
+function setSatFilter(mode, btn) {
+  satFilter = mode;
+  document.querySelectorAll('#sp-all, #sp-flag, #sp-crit').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderSatList();
+  renderSatMapPoints();
+}
+
+function getFilteredSat() {
+  const q = (document.getElementById('satSearch').value || '').trim().toLowerCase();
+  return allSatData.filter(r => {
+    if (satFilter === 'FLAGGED' && r.mismatch_status === 'Normal') return false;
+    if (satFilter === 'Critical' && r.mismatch_status !== 'Critical') return false;
+    if (q && !(`${r.consumer_code} ${r.zone}`.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function renderSatMapPoints() {
+  if (!satMap) return;
+  satMap.invalidateSize();
+  const pts = getFilteredSat();
+  if (satHeatLayer) { satMap.removeLayer(satHeatLayer); satHeatLayer = null; }
+  if (satHeatEnabled && L.heatLayer && pts.length) {
+    try {
+      const heatData = pts.map(p => [p.latitude, p.longitude, Math.min(1, Math.max(0.2, (p.radiance || 20) / 100))]);
+      if (satMap.getSize().x > 0 && satMap.getSize().y > 0) {
+        satHeatLayer = L.heatLayer(heatData, {
+          radius: 28, blur: 22, maxZoom: 16,
+          gradient: { 0.25: '#1e9cd8', 0.55: '#8b5cf6', 0.8: '#f5a623', 1.0: '#e03c54' }
+        }).addTo(satMap);
+      }
+    } catch (e) { console.warn('Sat heat warning:', e); }
+  }
+  satMarkers.clearLayers();
+  pts.forEach(p => {
+    const col = HEX_COLOR[p.mismatch_status] || '#8b5cf6';
+    const isFlag = p.mismatch_status !== 'Normal';
+    const m = L.circleMarker([p.latitude, p.longitude], {
+      radius: isFlag ? 7 : 4.5,
+      color: '#ffffff', weight: isFlag ? 1.5 : 0.8,
+      fillColor: col, fillOpacity: 0.9
+    });
+    m.bindTooltip(
+      `🛰️ <b>${p.consumer_code.slice(0,14)}</b> · ${p.zone}<br>Radiance: <b>${p.radiance.toFixed(1)}</b> nW/cm²/sr · Mismatch: <b style="color:${col}">${p.mismatch_pct.toFixed(1)}%</b>`,
+      { className: 'sgs-tooltip' }
+    );
+    m.on('click', () => selectSatConsumer(p.consumer_code, p));
+    m.addTo(satMarkers);
+  });
+}
+
+async function scanOrSelectInput() {
+  const code = (document.getElementById('satSearch').value || '').trim();
+  if (!code) return;
+  const exact = allSatData.find(r => r.consumer_code.toLowerCase() === code.toLowerCase());
+  if (exact) {
+    selectSatConsumer(exact.consumer_code, exact);
+    return;
+  }
+  // Trigger live scan for arbitrary consumer code
+  const el = document.getElementById('satDetail');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted)"><span class="spinner"></span> Running live satellite scan for ${code}…</div>`;
+  try {
+    const res = await fetch(`${API}/satellite/scan/${encodeURIComponent(code)}`, { method: 'POST' });
+    if (!res.ok) { const err = await res.json(); el.innerHTML = `<div class="error-msg">${err.detail || 'Consumer not found'}</div>`; return; }
+    await loadSatelliteTab();
+    selectSatConsumer(code);
+  } catch (e) {
+    el.innerHTML = `<div class="error-msg">Cannot reach API.</div>`;
+  }
+}
+
+async function rescanConsumer(code) {
+  const el = document.getElementById('satDetail');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted)"><span class="spinner"></span> Re-scanning satellite radiance for ${code}…</div>`;
+  try {
+    const resp = await fetch(`${API}/satellite/scan/${encodeURIComponent(code)}`, { method: 'POST' });
+    const r = await resp.json();
+    if (!resp.ok) throw new Error(r.detail || 'Satellite rescan failed');
+    showToast(`🛰️ Live scan complete: ${r.mismatch_status || 'OK'} (${r.mismatch_pct ?? 0}%)`, 'success');
+    await loadSatelliteTab();
+    selectSatConsumer(code);
+  } catch (e) {
+    el.innerHTML = `<div class="error-msg">${e.message || 'Cannot reach API for live scan.'}</div>`;
+    showToast(e.message || 'Satellite scan failed', 'error');
+  }
+}
+
+async function loadSatelliteTab() {
+  initSatMap();
+  const wrap = document.getElementById('satListWrap');
+  if (!allSatData.length) {
+    wrap.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text-dim)"><span class="spinner"></span></div>`;
+  }
+  try {
+    const httpRes = await fetch(`${API}/satellite/scan`);
+    if (!httpRes.ok) throw new Error(`HTTP ${httpRes.status}`);
+    const res = await httpRes.json();
+    allSatData = res.results || [];
+    renderSatSummary(res);
+    renderSatList();
+    renderSatMapPoints();
+    const hasNasa = allSatData.some(r=>r.data_source==='NASA_VIIRS');
+    const badge = document.getElementById('dataSourceBadge');
+    if (hasNasa) {
+      badge.className = 'data-source-badge data-source-NASA';
+      badge.textContent = '🛰 NASA VIIRS';
+    }
+    if (!firstSatLoad) {
+      firstSatLoad = true;
+      fitSatMap();
+      const urlCode = new URLSearchParams(location.search).get('code');
+      if (urlCode) selectSatConsumer(urlCode);
+      else if (allSatData.length) selectSatConsumer(allSatData[0].consumer_code, allSatData[0]);
+    }
+  } catch(e) {
+    wrap.innerHTML = `<div class="error-msg" style="margin:12px">Cannot reach API. Is the server running?</div>`;
+  }
+}
+
+function renderSatSummary(res) {
+  const counts = {Critical:0,'High Risk':0,Suspicious:0,Normal:0};
+  (res.results||[]).forEach(r => { if(counts[r.mismatch_status]!==undefined) counts[r.mismatch_status]++; });
+  animateCount(document.getElementById('ss-critical'),   counts['Critical'],  500);
+  animateCount(document.getElementById('ss-highrisk'),   counts['High Risk'], 600);
+  animateCount(document.getElementById('ss-suspicious'), counts['Suspicious'],700);
+  animateCount(document.getElementById('ss-normal'),     counts['Normal'],    800);
+}
+
+function renderSatList() {
+  const wrap = document.getElementById('satListWrap');
+  const list = getFilteredSat();
+  if (!list.length) { wrap.innerHTML='<div style="text-align:center;padding:24px;color:var(--text-dim)">No matching consumers. Press Enter or click Scan to run live satellite analysis on a consumer code.</div>'; return; }
+  wrap.innerHTML = list.map((r, i) => {
+    const color = BAND_COLOR[r.mismatch_status]||'#888';
+    const srcCls = r.data_source==='NASA_VIIRS'?'data-source-NASA':'data-source-SIM';
+    const srcLbl = r.data_source==='NASA_VIIRS'?'NASA':'SIM';
+    const isSelected = selectedSatCode === r.consumer_code;
+    const shortCode = r.consumer_code.slice(0, 14) + (r.consumer_code.length > 14 ? '…' : '');
+    return `<div class="sat-row${isSelected?' selected':''}" style="--row-i:${i}" onclick="selectSatConsumer('${r.consumer_code}')" title="${r.consumer_code}">
+      <div style="flex:1;min-width:0;overflow:hidden">
+        <div class="sat-code">${shortCode}</div>
+        <div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.zone} &middot; ${r.radiance.toFixed(1)} nW/cm²/sr</div>
+      </div>
+      <span class="data-source-badge ${srcCls}" style="flex-shrink:0">${srcLbl}</span>
+      <span class="badge badge-${BC(r.mismatch_status)}" style="flex-shrink:0;margin-left:4px">${r.mismatch_status}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${color};flex-shrink:0;min-width:50px;text-align:right">${r.mismatch_pct.toFixed(1)}%</span>
+    </div>`;
+  }).join('');
+}
+
+async function selectSatConsumer(code, pointObj) {
+  selectedSatCode = code;
+  renderSatList();
+  const pt = pointObj || allSatData.find(x => x.consumer_code === code);
+  if (satMap && pt) {
+    satMap.flyTo([pt.latitude, pt.longitude], 15, { duration: 0.6 });
+    if (satFocusRing) satMap.removeLayer(satFocusRing);
+    satFocusRing = L.circleMarker([pt.latitude, pt.longitude], {
+      radius: 16, color: '#8b5cf6', weight: 2.5, fillOpacity: 0.14
+    }).addTo(satMap);
+  }
+
+  const el = document.getElementById('satDetail');
+  el.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text-muted)"><span class="spinner"></span> Loading satellite data for ${code}…</div>`;
+  let d, hist;
+  try {
+    const [dRes, hRes] = await Promise.all([
+      fetch(`${API}/satellite/${encodeURIComponent(code)}`),
+      fetch(`${API}/satellite/${encodeURIComponent(code)}/history`),
+    ]);
+    if (!dRes.ok) {
+      const errBody = await dRes.json().catch(() => ({}));
+      const msg = errBody.detail || `No satellite observation recorded for ${code} yet.`;
+      el.innerHTML = `<div class="error-msg" style="display:flex;flex-direction:column;gap:10px;">
+        <div>${_escDossierHtml(msg)}</div>
+        <button class="btn-outline" style="align-self:flex-start;" onclick="rescanConsumer('${_escDossierHtml(code)}')">🛰️ Run Live Satellite Scan</button>
+      </div>`;
+      return;
+    }
+    d = await dRes.json();
+    hist = hRes.ok ? await hRes.json() : { history: [] };
+  } catch(e) { el.innerHTML=`<div class="error-msg">Cannot reach API.</div>`; return; }
+
+  const color = BAND_COLOR[d.mismatch_status]||'#888';
+  const srcCls = d.data_source==='NASA_VIIRS'?'data-source-NASA':'data-source-SIM';
+  const srcLbl = d.data_source==='NASA_VIIRS'?'NASA VIIRS':'SIMULATED';
+  const maxKwh = Math.max(d.expected_kwh||1, d.actual_kwh||1, 1);
+  const expPct = Math.min(100,(d.expected_kwh/maxKwh)*100);
+  const actPct = Math.min(100,(d.actual_kwh/maxKwh)*100);
+
+  const history = hist.history||[];
+  let satChartHtml = '';
+  if(history.length>1) {
+    const expVals=history.map(r=>r.expected_kwh||0);
+    const actVals=history.map(r=>r.actual_kwh||0);
+    const dates=history.map(r=>r.satellite_date||'');
+    const isSatNormal = d.mismatch_status === 'Normal';
+    const actColor = isSatNormal ? 'var(--green)' : (BAND_COLOR[d.mismatch_status] || 'var(--red)');
+    satChartHtml = buildNeatTrendSvg({
+      dates,
+      series: [
+        { label: 'Expected kWh', values: expVals, color: 'var(--blue)', dash: '5,3', width: 2, dotRadius: 2.5 },
+        { label: 'Actual Meter kWh', values: actVals, color: actColor, area: false, width: 2.25, dotRadius: 3 },
+      ],
+      minYMax: 40,
+      yStepFn: raw => Math.max(40, Math.ceil(raw / 20) * 20),
+      ySuffix: '',
+      unitSuffix: ' kWh',
+      yAxisLabel: 'KWH / DAY',
+      xAxisLabel: 'OBSERVATION DATE',
+      fillBetween: true,
+      fillBetweenColor: isSatNormal ? 'var(--green)' : actColor,
+      ariaLabel: `Satellite Expected vs Actual kWh for ${code}`,
+    });
+  }
+
+  const fusion = d.fusion;
+  const fuseHtml = fusion ? `
+    <div class="fused-score-wrap">
+      <div class="score-label-row" style="margin-bottom:6px">
+        <span class="score-title">🔍 Fused Risk Score</span>
+        <span class="score-value" style="color:${BAND_COLOR[fusion.fused_risk_band]||'#888'}">${fusion.fused_score.toFixed(1)}<span style="font-size:14px;font-weight:400;color:var(--text-muted)">%</span></span>
+      </div>
+      <div class="score-track"><div class="score-fill" style="width:${fusion.fused_score}%;background:${BAND_COLOR[fusion.fused_risk_band]||'#888'}"></div></div>
+      <div class="fused-breakdown">
+        <div class="fused-cell"><div class="fused-cell-val" style="color:var(--blue)">${fusion.ensemble_score.toFixed(1)}</div><div class="fused-cell-lbl">AI Ensemble (${(fusion.ensemble_weight_used*100).toFixed(0)}%)</div></div>
+        <div class="fused-cell"><div class="fused-cell-val" style="color:var(--purple)">${fusion.satellite_score.toFixed(1)}</div><div class="fused-cell-lbl">Satellite (${(fusion.satellite_weight_used*100).toFixed(0)}%)</div></div>
+        <div class="fused-cell"><div class="fused-cell-val" style="color:var(--yellow)">${(fusion.satellite_confidence*100).toFixed(0)}%</div><div class="fused-cell-lbl">Sat. Confidence</div></div>
+      </div>
+      <div style="font-size:10.5px;color:var(--text-muted);margin-top:8px">Confidence reduced by ${(d.cloud_cover_pct||0).toFixed(0)}% cloud cover on observation date.</div>
+    </div>` :
+    `<div class="explanation-wrap"><div class="explanation-title">Fused Score</div><div style="font-size:12px;color:var(--text-muted);padding:10px 12px;">Score this consumer on <a href="consumer.html?code=${encodeURIComponent(code)}" style="color:var(--blue);text-decoration:underline;">Consumer Risk</a> first to enable multimodal fusion scoring.</div></div>`;
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+      <span class="mono" style="font-size:15px;font-weight:900;word-break:break-all">${code}</span>
+      <span class="badge badge-${BC(d.mismatch_status)}">${d.mismatch_status}</span>
+      <span class="data-source-badge ${srcCls}">${srcLbl}</span>
+      <button class="btn-sm" style="margin-left:auto" onclick="rescanConsumer('${code}')">🔄 Re-scan Live</button>
+      <a class="btn-sm" href="consumer.html?code=${encodeURIComponent(code)}">🔍 Heatmap</a>
+    </div>
+
+    <div class="tract-kpi-grid">
+      <div class="kpi-box"><div class="kpi-val" style="color:var(--purple)">${(d.radiance||0).toFixed(1)}</div><div class="kpi-lbl">Radiance nW/cm²</div></div>
+      <div class="kpi-box"><div class="kpi-val" style="color:var(--blue)">${(d.expected_kwh||0).toFixed(1)}</div><div class="kpi-lbl">Expected kWh</div></div>
+      <div class="kpi-box"><div class="kpi-val" style="color:${color}">${(d.mismatch_pct||0).toFixed(1)}%</div><div class="kpi-lbl">Mismatch</div></div>
+    </div>
+
+    <div class="dual-bar-wrap">
+      <div class="dual-bar-label">Radiance → Expected kWh vs Actual Meter kWh</div>
+      <div class="dual-bar-row">
+        <div class="dual-bar-name" style="color:var(--blue)">Expected</div>
+        <div class="dual-bar-track"><div class="dual-bar-fill" style="width:${expPct}%;background:var(--blue)"></div></div>
+        <div class="dual-bar-val" style="color:var(--blue)">${(d.expected_kwh||0).toFixed(1)} kWh</div>
+      </div>
+      <div class="dual-bar-row">
+        <div class="dual-bar-name" style="color:var(--red)">Actual meter</div>
+        <div class="dual-bar-track"><div class="dual-bar-fill" style="width:${actPct}%;background:var(--red)"></div></div>
+        <div class="dual-bar-val" style="color:var(--red)">${(d.actual_kwh||0).toFixed(1)} kWh</div>
+      </div>
+      <div style="font-size:10.5px;color:var(--text-muted);margin-top:6px">Cloud cover: ${(d.cloud_cover_pct||0).toFixed(0)}% · Date: ${d.satellite_date}</div>
+    </div>
+
+    ${satChartHtml?`<div class="sat-chart-wrap">
+      <div class="trend-header">
+        <div class="trend-title">30-Day: Expected kWh vs Actual kWh (${history.length} observations)</div>
+        <div class="trend-meta">
+          <span class="trend-status-pill" style="color:${d.mismatch_status==='Normal'?'var(--green)':(BAND_COLOR[d.mismatch_status]||'var(--red)')}">${d.mismatch_status==='Normal'?'ALIGNED (NORMAL)':'GAP ALERT · '+String(d.mismatch_status||'HIGH').toUpperCase()}</span>
+        </div>
+      </div>
+      ${satChartHtml}
+      <div class="sat-chart-legend">
+        <div class="legend-line"><div class="legend-line-swatch" style="background:var(--blue)"></div><span>Expected kWh (satellite)</span></div>
+        <div class="legend-line"><div class="legend-line-swatch" style="background:${d.mismatch_status==='Normal'?'var(--green)':(BAND_COLOR[d.mismatch_status]||'var(--red)')}"></div><span>Actual meter kWh</span></div>
+      </div>
+    </div>`:''}
+
+    ${fuseHtml}
+
+    <div class="explanation-wrap">
+      <div class="explanation-title">Satellite Analysis</div>
+      <div class="explanation-list">${(d.explanation||[]).map(e=>`<div class="explanation-item">${e}</div>`).join('')}</div>
+    </div>`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('resize', () => { if (satMap) satMap.invalidateSize(); });
+  loadSatelliteTab();
+  startCountdown(loadSatelliteTab);
+});
+</script>
+</body>
+</html>

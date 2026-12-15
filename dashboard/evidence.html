@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8"/>
+    <link rel="icon" type="image/png" href="brand-logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="SmartGrid Sentinel — Blockchain Evidence Ledger. SHA-256 hash-chain for tamper-evident forensic theft records."/>
+<title>Evidence Ledger — SmartGrid Sentinel</title>
+<!-- Google Fonts: Space Grotesk, JetBrains Mono, Inter -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"/>
+<script>document.documentElement.setAttribute('data-theme',localStorage.getItem('sgs-theme')||'dark');document.documentElement.setAttribute('data-palette',localStorage.getItem('sgs-palette')||'aurora-emerald');</script>
+<style>
+/* Evidence page specific */
+.ev-hero {
+  background: linear-gradient(135deg,rgba(73,78,107,.16),rgba(152,94,109,.12));
+  border: 1px solid rgba(46,232,154,.15);
+  border-radius: 10px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 24px;
+}
+[data-theme="light"] .ev-hero {
+  background: #ffffff;
+  border: 1px solid #d8dfe9;
+  border-top: 4px solid #15913f;
+  box-shadow: 0 2px 12px rgba(0,0,0,.08);
+}
+.ev-hero-icon { font-size: 36px; }
+.ev-hero-title { font-size: 18px; font-weight: 800; color: var(--green); letter-spacing: -.01em; }
+.ev-hero-sub   { font-size: 13px; color: var(--text-muted); margin-top: 5px; line-height: 1.65; }
+
+/* Verify section */
+.verify-section {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+[data-theme="light"] .verify-section { background: #f8f6f8; border-color: #dcd4db; }
+.verify-input-row { display: flex; gap: 8px; }
+.input-field {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  outline: none;
+  transition: border-color var(--transition);
+}
+[data-theme="light"] .input-field { background: #ffffff; border-color: #b8aab4; color: #192231; }
+.input-field:focus { border-color: #985E6D; box-shadow: 0 0 0 2px rgba(152,94,109,.22); }
+[data-theme="light"] .input-field:focus { border-color: #494E6B; box-shadow: 0 0 0 2px rgba(73,78,107,.16); }
+.input-field::placeholder { color: var(--text-dim); }
+
+    .chain-vis {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 12px 4px;
+    }
+
+    .chain-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .chain-block-box {
+      width: 64px;
+      height: 64px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 9px;
+      color: var(--text-muted);
+      position: relative;
+      transition: border-color var(--transition);
+    }
+
+    .chain-block-box:hover {
+      border-color: var(--green);
+    }
+
+    .chain-block-box .block-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .chain-link {
+      width: 28px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--green), rgba(46, 232, 154, .3));
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .chain-link::after {
+      content: '▶';
+      position: absolute;
+      right: -4px;
+      top: -7px;
+      font-size: 8px;
+      color: var(--green);
+      opacity: .5;
+    }
+
+    .chain-block-label {
+      font-size: 9px;
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Verify section */
+    /* Generate evidence form */
+    .gen-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    /* Recent evidence list */
+    .ev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ev-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 14px;
+      align-items: center;
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    .ev-card:hover {
+      border-color: var(--border-2);
+      background: var(--surface-3);
+    }
+
+    [data-theme="light"] .ev-card {
+      background: #ffffff;
+      border-color: #d8dfe9;
+    }
+
+    [data-theme="light"] .ev-card:hover {
+      background: #eaf0f8;
+      border-color: #c0c9d8;
+    }
+
+    .ev-card-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .ev-card-hash {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--blue);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ev-card-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Stats bar */
+    .chain-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media(max-width:700px) {
+      .chain-stats-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* ── Evidence Motion Enhancements ── */
+
+    /* Chain block staggered entrance */
+    .chain-block {
+      animation: rowFadeIn .3s cubic-bezier(.4, 0, .2, 1) both;
+      animation-delay: calc(var(--block-i, 0) * 50ms + 100ms);
+    }
+
+    .chain-block-box {
+      transition: border-color .2s, box-shadow .2s, transform .2s;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+    }
+
+    [data-theme="light"] .chain-block-box {
+      background: #f5f8fc;
+      border-color: #d8dfe9;
+    }
+
+    .chain-block-box:hover {
+      border-color: var(--green) !important;
+      box-shadow: 0 0 18px rgba(46, 232, 154, .3), inset 0 0 12px rgba(46, 232, 154, .06);
+      transform: translateY(-2px);
+    }
+
+    [data-theme="light"] .chain-block-box:hover {
+      box-shadow: 0 0 14px rgba(21, 145, 63, .25), inset 0 0 10px rgba(21, 145, 63, .05);
+    }
+
+    /* Chain link data-flow animation */
+    @keyframes chainFlow {
+      0% {
+        background-position: -100% center;
+      }
+
+      100% {
+        background-position: 200% center;
+      }
+    }
+
+    .chain-link {
+      background: linear-gradient(90deg,
+          rgba(46, 232, 154, .2) 0%,
+          var(--green) 30%,
+          rgba(46, 232, 154, .2) 60%);
+      background-size: 200% auto;
+      animation: chainFlow 2.4s linear infinite;
+    }
+
+    /* Evidence card stagger + cyber-glow hover */
+    .ev-card {
+      animation: rowFadeIn .3s cubic-bezier(.4, 0, .2, 1) both;
+      animation-delay: calc(var(--card-i, 0) * 40ms);
+      transition: border-color .18s, background .18s, transform .18s, box-shadow .18s;
+    }
+
+    .ev-card:hover {
+      border-color: var(--green) !important;
+      background: var(--surface-3) !important;
+      transform: translateX(3px);
+      box-shadow: 3px 0 18px rgba(46, 232, 154, .1),
+        inset 0 0 14px rgba(46, 232, 154, .04);
+    }
+
+    /* Live-feed indicator on ledger */
+    .ev-live-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      color: var(--green);
+      text-transform: uppercase;
+    }
+
+    .ev-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: livePulse 1.4s ease-in-out infinite;
+    }
+
+    /* Verified / tampered badge shimmer */
+    .verify-ok {
+      animation: badgeScan 2s linear infinite;
+    }
+
+    .verify-fail {
+      animation: badgeScan 1.4s linear infinite;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon" data-logo="brand"></div>
+    <div class="sidebar-logo-text">
+      <div class="sidebar-logo-title">SMARTGRID</div>
+      <div class="sidebar-logo-sub">SENTINEL v1.2</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Navigation</div>
+      <a class="nav-item" data-page="landing.html" href="landing.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+            <polyline points="2 17 12 22 22 17" />
+            <polyline points="2 12 12 17 22 12" />
+          </svg></span> Home</a>
+      <a class="nav-item" data-page="index.html" href="index.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg></span> Command Center</a>
+      <a class="nav-item" data-page="consumer.html" href="consumer.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="12" r="6" />
+            <circle cx="12" cy="12" r="2" />
+          </svg></span> Consumer Risk</a>
+      <a class="nav-item" data-page="consumers.html" href="consumers.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+          </svg></span> Consumers &amp; Notices</a>
+      <a class="nav-item" data-page="tract.html" href="tract.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg></span> Tract Theft Tracker</a>
+      <a class="nav-item" data-page="satellite.html" href="satellite.html"><span class="nav-icon"><svg
+            viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 0 1 10 10" />
+            <path d="M12 6a6 6 0 0 1 6 6" />
+            <path d="M12 10a2 2 0 0 1 2 2" />
+            <circle cx="5" cy="19" r="2" />
+            <line x1="7" y1="17" x2="19" y2="5" />
+          </svg></span> Satellite Analysis</a>
+      <a class="nav-item" data-page="evidence.html" href="evidence.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            <circle cx="12" cy="16" r="1" fill="currentColor" stroke="none" />
+          </svg></span> Evidence Ledger</a>
+      <a class="nav-item" data-page="simulate.html" href="simulate.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3H5v11l7 7 7-7V3h-4" />
+            <line x1="9" y1="3" x2="15" y2="3" />
+            <path d="M6 17.5c1-1 2-1.5 3-1s2 1.5 3 1 2-1.5 3-1" />
+          </svg></span> Simulation Lab</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="chain-status-sidebar">
+        <div class="chain-dot" id="chainDot"></div>
+        <div class="chain-status-text" id="chainStatusText">CHECKING…</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-wrap">
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <button class="hamburger" id="hamburger">☰</button>
+        <div class="feature-logo-badge" data-logo="evidence"></div>
+        <div>
+          <div class="page-title">Blockchain Evidence Ledger</div>
+          <div class="page-subtitle">SHA-256 hash-chain · tamper-evident forensic records</div>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <div class="api-status">
+          <div class="status-dot" id="apiStatusDot"></div><span id="apiStatusText">CONNECTING…</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" title="Switch to Light Mode" aria-label="Toggle theme"></button>
+        <div class="refresh-pill">↻ <span id="refreshCountdown">30s</span></div>
+      </div>
+    </div>
+
+    <div class="content page-wrap">
+
+      <!-- Chain Stats -->
+      <div class="chain-stats-bar">
+        <div class="stat chain">
+          <div class="stat-num" id="chainBlocks">—</div>
+          <div class="stat-label">Total Blocks</div>
+        </div>
+        <div class="stat normal">
+          <div class="stat-num" id="chainVerified" style="font-size:16px;padding-top:6px">—</div>
+          <div class="stat-label">Chain Status</div>
+        </div>
+        <div class="stat cases">
+          <div class="stat-num" id="chainCases">—</div>
+          <div class="stat-label">Open Cases</div>
+        </div>
+        <div class="stat critical">
+          <div class="stat-num" id="chainCritical">—</div>
+          <div class="stat-label">Critical Alerts</div>
+        </div>
+      </div>
+
+      <!-- 2-column layout -->
+      <div class="grid-full" style="align-items:start;">
+
+        <!-- LEFT: Generate Evidence + Verify -->
+        <div style="display:flex;flex-direction:column;gap:20px;">
+
+          <!-- Generate Evidence for a Consumer -->
+          <div class="panel">
+            <div class="panel-title green">Generate Consumer Evidence</div>
+            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin-bottom:10px;">
+              Score a consumer and seal an immutable SHA-256 block.
+            </div>
+            <div class="gen-form">
+              <div>
+                <label
+                  style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:5px">Consumer
+                  Code</label>
+                <input class="input-field" id="genConsumerCode" placeholder="e.g. C-001" style="width:100%" />
+              </div>
+              <button class="btn-primary" style="width:auto;padding:9px 16px" onclick="generateEvidence()" id="genBtn">
+                🔒 Seal
+              </button>
+            </div>
+            <div id="genResult"></div>
+          </div>
+
+          <!-- Verify Case Integrity -->
+          <div class="panel">
+            <div class="panel-title">Verify Evidence Integrity</div>
+            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin-bottom:10px;">
+              Re-hash any Case ID against its sealed block.
+            </div>
+            <div class="verify-section">
+              <div class="verify-input-row">
+                <input class="input-field" id="verifyCaseId" placeholder="Enter Case ID (e.g. CASE-C001-...)" />
+                <button class="btn-outline" onclick="verifyCase()" id="verifyBtn">🔍 Verify</button>
+              </div>
+              <div id="verifyOutput"></div>
+            </div>
+          </div>
+
+          <!-- Live Tamper Attack Simulator -->
+          <div class="panel">
+            <div class="panel-title red">Tamper Attack Simulator</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.55;margin-bottom:10px;">
+              Non-destructive test: mutate a sealed record's score or theft kWh and watch SHA-256 reject the forgery against <code>chain_blocks</code>.
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <select class="input-field" id="tamperCaseSelect" style="width:100%;">
+                <option value="">Select a sealed case…</option>
+              </select>
+              <div class="verify-input-row">
+                <input type="number" step="0.1" min="0" max="1000" class="input-field" id="tamperValInput" value="12.0" placeholder="Forged score / kWh (e.g. 12.0)"/>
+                <button class="btn-outline" onclick="runTamperTest()" id="tamperTestBtn" style="border-color:var(--red);color:var(--red);">⚡ Test Tamper</button>
+              </div>
+            </div>
+            <div id="tamperTestOut"></div>
+          </div>
+
+          <!-- Blockchain Health -->
+          <div class="panel">
+            <div class="panel-title green">Chain Architecture</div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;">
+              <div
+                style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);">
+                <span style="color:var(--text-muted)">Hash Algorithm</span>
+                <span class="mono" style="color:var(--green)">SHA-256</span>
+              </div>
+              <div
+                style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);">
+                <span style="color:var(--text-muted)">Storage</span>
+                <span class="mono" style="color:var(--blue)">Supabase (PostgreSQL)</span>
+              </div>
+              <div
+                style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);">
+                <span style="color:var(--text-muted)">Chain Type</span>
+                <span class="mono" style="color:var(--text-muted)">Single-node hash-chain</span>
+              </div>
+              <div
+                style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);">
+                <span style="color:var(--text-muted)">Last Block Hash</span>
+                <span class="mono" style="color:var(--purple);font-size:10px;" id="lastHash">—</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT: Chain visualiser + recent cases -->
+        <div style="display:flex;flex-direction:column;gap:20px;">
+
+          <div class="panel">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+              <div class="panel-title green">Recent Block Chain</div>
+              <div class="ev-live-wrap">
+                <div class="ev-live-dot"></div>Immutable
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Latest 8 blocks (click a block to inspect)</div>
+            <div class="chain-vis" id="chainVis">
+              <div style="color:var(--text-dim);font-size:12px">Loading chain…</div>
+            </div>
+            <div id="blockInspector"
+              style="display:none;margin-top:8px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.5;">
+            </div>
+          </div>
+
+          <!-- Sealed Evidence Cases -->
+          <div class="panel">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <div class="panel-title" style="margin:0;border:none;padding:0;">Sealed Evidence Cases</div>
+              <span id="evCaseCount"
+                style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">—</span>
+            </div>
+            <div style="height:1px;background:var(--border);margin-bottom:10px;"></div>
+            <div class="ev-list" id="evCasesList" style="max-height:280px;overflow-y:auto;">
+              <div style="text-align:center;padding:20px;color:var(--text-dim)"><span class="spinner"></span></div>
+            </div>
+          </div>
+
+          <!-- Quick-seal a tract -->
+          <div class="panel">
+            <div class="panel-title orange">Seal Tract Evidence</div>
+            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin-bottom:10px">
+              Lock a tract energy-loss anomaly onto the chain.
+            </div>
+            <div class="gen-form">
+              <div>
+                <label
+                  style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:5px">Tract
+                  Code</label>
+                <input class="input-field" id="genTractCode" placeholder="e.g. TRACT-C001-SN01" style="width:100%" />
+              </div>
+              <button class="btn-primary"
+                style="width:auto;padding:9px 16px;"
+                onclick="sealTract()" id="sealTractBtn">
+                ⚡ Seal
+              </button>
+            </div>
+            <div id="tractSealResult"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let latestBlocks = [];
+    async function loadEvidencePage() {
+      try {
+        const [s, blocks, cases] = await Promise.all([
+          fetch(`${API}/dashboard/summary`).then(r => r.json()),
+          fetch(`${API}/blockchain/blocks?limit=8`).then(r => r.json()).catch(() => []),
+          fetch(`${API}/evidence?limit=25`).then(r => r.json()).catch(() => []),
+        ]);
+        animateCount(document.getElementById('chainBlocks'), s.blockchain_length || 0);
+        animateCount(document.getElementById('chainCases'), s.open_cases || 0);
+        animateCount(document.getElementById('chainCritical'), s.critical || 0);
+
+        const ok = s.blockchain_status === 'VERIFIED';
+        const verEl = document.getElementById('chainVerified');
+        verEl.textContent = s.blockchain_status || '—';
+        verEl.style.color = ok ? 'var(--green)' : 'var(--red)';
+
+        latestBlocks = blocks || [];
+        renderChainVis(latestBlocks, s.blockchain_status);
+        renderEvidenceCases(cases || []);
+
+        if (s.last_block_hash) {
+          document.getElementById('lastHash').textContent = s.last_block_hash.substring(0, 20) + '...';
+        }
+      } catch (e) {
+        console.warn('API error:', e);
+      }
+    }
+
+    function renderChainVis(blocks, status) {
+      const vis = document.getElementById('chainVis');
+      if (!blocks || !blocks.length) {
+        vis.innerHTML = '<div style="color:var(--text-dim);font-size:12px">No blocks sealed yet. Generate evidence from Consumer Risk or Tract Theft pages.</div>';
+        return;
+      }
+      const isOk = status === 'VERIFIED';
+      vis.innerHTML = blocks.map((b, idx) => {
+        const isGenesis = b.index === 0;
+        return `
+      <div class="chain-block" style="--block-i:${idx};cursor:pointer;" onclick="inspectBlock(${idx})" title="Click to inspect Block #${b.index}">
+        <div class="chain-block-box">
+          <div class="block-num">#${b.index}</div>
+          <div style="font-size:8.5px;color:${isOk ? 'var(--green)' : 'var(--yellow)'}">&#x25CF; ${(b.hash || '').slice(0, 6)}</div>
+        </div>
+        <div class="chain-block-label">${isGenesis ? 'GENESIS' : 'BLOCK'}</div>
+      </div>
+      ${idx < blocks.length - 1 ? '<div class="chain-link"></div>' : ''}`;
+      }).join('');
+    }
+
+    function inspectBlock(idx) {
+      const b = latestBlocks[idx];
+      if (!b) return;
+      const box = document.getElementById('blockInspector');
+      box.style.display = 'block';
+      box.innerHTML = `
+    <div><b>Block #${b.index}</b> · ${b.timestamp || ''}</div>
+    <div style="color:var(--green);word-break:break-all">Hash: ${b.hash}</div>
+    <div style="color:var(--text-muted);word-break:break-all">Prev: ${b.previous_hash}</div>
+    <div style="color:var(--blue);margin-top:4px;word-break:break-all">Data: ${JSON.stringify(b.data)}</div>`;
+    }
+
+    function renderEvidenceCases(cases) {
+      const list = document.getElementById('evCasesList');
+      document.getElementById('evCaseCount').textContent = `${cases.length} cases`;
+
+      const sel = document.getElementById('tamperCaseSelect');
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = (cases.length ? '' : '<option value="">No sealed cases available</option>') +
+          cases.map(c => `<option value="${c.case_id}">${c.case_id} (${c.detection_type}, Score ${(c.risk_score || 0).toFixed(1)})</option>`).join('');
+        if (prev && cases.some(c => c.case_id === prev)) sel.value = prev;
+      }
+
+      if (!cases.length) {
+        list.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:12px;text-align:center">No sealed evidence cases yet.</div>';
+        return;
+      }
+      list.innerHTML = cases.map((c, i) => `
+    <div class="ev-card" style="--card-i:${i}">
+      <div style="min-width:0">
+        <div class="ev-card-code">${c.case_id} <span class="badge badge-${BC((c.detection_type || 'Normal').split(':').pop())}" style="margin-left:4px">${c.detection_type}</span></div>
+        <div class="ev-card-meta">Consumer: ${(c.consumer_code || '').slice(0, 14)} · Block #${c.block_index} · Score ${(c.risk_score || 0).toFixed(1)}</div>
+      </div>
+      <div class="ev-card-hash" title="${c.evidence_hash}">${c.evidence_hash || '—'}</div>
+      <button class="btn-sm" onclick="quickVerify('${c.case_id}')">🔍 Verify</button>
+    </div>`).join('');
+    }
+
+    function quickVerify(caseId) {
+      document.getElementById('verifyCaseId').value = caseId;
+      verifyCase();
+      document.getElementById('verifyCaseId').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function generateEvidence() {
+      const code = document.getElementById('genConsumerCode').value.trim();
+      if (!code) { document.getElementById('genResult').innerHTML = '<div class="error-msg">Please enter a consumer code.</div>'; return; }
+      const btn = document.getElementById('genBtn'), box = document.getElementById('genResult');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; box.innerHTML = '';
+      try {
+        const res = await fetch(`${API}/evidence/${code}`, { method: 'POST' });
+        if (!res.ok) { box.innerHTML = `<div class="error-msg">${(await res.json()).detail || 'Error sealing evidence.'}</div>`; }
+        else {
+          const d = await res.json();
+          box.innerHTML = `<div class="evidence-result">
+        <div class="ev-field-label">Case ID</div><div style="font-weight:700;font-size:13px;margin-bottom:8px">${d.case_id}</div>
+        <div class="ev-field-label">Block #${d.block_index} Hash</div><div class="ev-field-val">${d.block_hash}</div>
+        <div class="ev-field-label">Evidence Hash</div><div class="ev-field-val">${d.evidence_hash}</div>
+        <div class="success-msg" style="margin-top:8px">✅ Sealed to blockchain. Copy the Case ID above to verify integrity later.</div>
+      </div>`;
+          loadEvidencePage(); // refresh chain stats
+        }
+      } catch (e) { box.innerHTML = `<div class="error-msg">Cannot reach API.</div>`; }
+      btn.disabled = false; btn.innerHTML = '🔒 Seal';
+    }
+
+    async function verifyCase() {
+      const caseId = document.getElementById('verifyCaseId').value.trim();
+      if (!caseId) { document.getElementById('verifyOutput').innerHTML = '<div class="error-msg">Please enter a Case ID.</div>'; return; }
+      const btn = document.getElementById('verifyBtn'), out = document.getElementById('verifyOutput');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; out.innerHTML = '';
+      try {
+        const res = await fetch(`${API}/evidence/verify/${encodeURIComponent(caseId)}`);
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          out.innerHTML = `<div class="error-msg">❌ ${_escDossierHtml(d.detail || `Case '${caseId}' not found (HTTP ${res.status})`)}</div>`;
+        } else if (d.verified) {
+          out.innerHTML = `<div class="verify-ok">✅ VERIFIED — Hash matches sealed blockchain record. Evidence is intact.</div>`;
+        } else {
+          out.innerHTML = `<div class="verify-fail">❌ HASH MISMATCH — ${_escDossierHtml(d.reason || 'Evidence may have been tampered with.')}</div>`;
+        }
+      } catch (e) { out.innerHTML = `<div class="error-msg">Cannot reach API.</div>`; }
+      btn.disabled = false; btn.innerHTML = '🔍 Verify';
+    }
+
+    async function sealTract() {
+      const code = document.getElementById('genTractCode').value.trim();
+      if (!code) { document.getElementById('tractSealResult').innerHTML = '<div class="error-msg">Please enter a tract code.</div>'; return; }
+      const btn = document.getElementById('sealTractBtn'), box = document.getElementById('tractSealResult');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; box.innerHTML = '';
+      try {
+        const res = await fetch(`${API}/tracts/${encodeURIComponent(code)}/evidence`, { method: 'POST' });
+        if (!res.ok) { box.innerHTML = `<div class="error-msg">${(await res.json()).detail || 'Error sealing tract evidence.'}</div>`; }
+        else {
+          const d = await res.json();
+          box.innerHTML = `<div class="evidence-result">
+        <div class="ev-field-label">Case ID</div><div style="font-weight:700;font-size:13px;margin-bottom:8px">${d.case_id}</div>
+        <div class="ev-field-label">Theft Detected</div><div style="font-size:13px;color:var(--red);font-weight:700;margin-bottom:8px">${d.theft_kwh.toFixed(2)} kWh (${d.theft_pct.toFixed(1)}%)</div>
+        <div class="ev-field-label">Block #${d.block_index} Hash</div><div class="ev-field-val">${d.block_hash}</div>
+        <div class="success-msg" style="margin-top:8px">✅ Tract evidence sealed to blockchain.</div>
+      </div>`;
+          loadEvidencePage();
+        }
+      } catch (e) { box.innerHTML = `<div class="error-msg">Cannot reach API.</div>`; }
+      btn.disabled = false; btn.innerHTML = '⚡ Seal';
+    }
+
+    async function runTamperTest() {
+      const caseId = (document.getElementById('tamperCaseSelect')?.value || '').trim();
+      const out = document.getElementById('tamperTestOut');
+      const btn = document.getElementById('tamperTestBtn');
+      if (!caseId) { out.innerHTML = '<div class="error-msg" style="margin-top:8px;">Seal a case first or select one above.</div>'; return; }
+
+      const val = parseFloat(document.getElementById('tamperValInput')?.value || '12.0');
+      const isTract = caseId.startsWith('TRACT-');
+      const body = isTract
+        ? { case_id: caseId, tampered_theft_kwh: isNaN(val) ? 1.2 : val }
+        : { case_id: caseId, tampered_risk_score: isNaN(val) ? 12.0 : Math.min(100, val) };
+
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; out.innerHTML = '';
+      try {
+        const res = await fetch(`${API}/evidence/tamper-test`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || 'Tamper simulation failed');
+        const changes = Object.entries(d.mutated_fields || {})
+          .map(([k, ch]) => `${k}: <b>${ch.from}</b> → <b style="color:var(--red)">${ch.to}</b>`).join(' · ');
+        const verdictBanner = d.tampered_verified
+          ? `<div class="verify-ok" style="margin:0;">ℹ️ Value matched the original record (${changes}) — enter a different number above to trigger a SHA-256 mismatch.</div>`
+          : `<div class="verify-fail" style="margin:0;">❌ HASH AVALANCHE — Database remains untouched; any unauthorized edit breaks verification.</div>`;
+        out.innerHTML = `<div class="evidence-result" style="margin-top:10px;border-left:3px solid ${d.tampered_verified ? 'var(--yellow)' : 'var(--red)'};">
+          <div style="font-size:11.5px;margin-bottom:6px;">Simulated DB Alteration: ${changes}</div>
+          <div class="ev-field-label">Sealed Hash (Block #${d.block_index}) — ${d.original_verified ? '✅ INTACT' : '⚠️'}</div>
+          <div class="ev-field-val" style="color:var(--green);margin-bottom:6px;">${d.sealed_hash}</div>
+          <div class="ev-field-label">Recomputed Hash After Edit — ${d.tampered_verified ? 'UNCHANGED' : '❌ MISMATCH (TAMPERED)'}</div>
+          <div class="ev-field-val" style="color:${d.tampered_verified ? 'var(--green)' : 'var(--red)'};margin-bottom:8px;">${d.tampered_hash}</div>
+          ${verdictBanner}
+        </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="error-msg" style="margin-top:8px;">${e.message || 'Tamper test failed'}</div>`;
+      } finally {
+        btn.disabled = false; btn.innerHTML = '⚡ Test Tamper';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const qVerify = new URLSearchParams(location.search).get('verify');
+      if (qVerify) {
+        document.getElementById('verifyCaseId').value = qVerify;
+        verifyCase();
+      }
+      loadEvidencePage();
+      startCountdown(loadEvidencePage);
+    });
+  </script>
+</body>
+
+</html>

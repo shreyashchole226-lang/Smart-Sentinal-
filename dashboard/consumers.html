@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="brand-logo.png">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="description"
+    content="SmartGrid Sentinel — Consumer Registry, Supply vs. Consumed Electricity & Official Theft Notice Dispatch." />
+  <title>Consumers &amp; Notices — SmartGrid Sentinel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="shared.css" />
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('sgs-theme') || 'dark');document.documentElement.setAttribute('data-palette', localStorage.getItem('sgs-palette') || 'aurora-emerald');</script>
+  <style>
+    /* Interactive Visual KPI Strip */
+    .consumers-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 1050px) { .consumers-kpis { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .consumers-kpis { grid-template-columns: 1fr; } }
+
+    .kpi-card-btn {
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    .kpi-card-btn:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow); }
+    .kpi-card-btn.kpi-active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+      background: linear-gradient(145deg, var(--surface-2), var(--surface));
+    }
+    .kpi-top-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-pct-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .kpi-bar-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      overflow: hidden;
+    }
+    .kpi-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width .6s cubic-bezier(.22, 1, .36, 1);
+    }
+    .kpi-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Sleek Visual #1 Thief Spotlight */
+    .highest-banner {
+      background: linear-gradient(115deg, rgba(224, 60, 84, .12), rgba(245, 158, 11, .05) 50%, var(--surface));
+      border: 1px solid rgba(224, 60, 84, .32);
+      border-left: 4px solid var(--red);
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+    [data-theme="light"] .highest-banner {
+      background: linear-gradient(115deg, rgba(224, 60, 84, .06), rgba(245, 158, 11, .03) 50%, #ffffff);
+    }
+    .spot-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1.2;
+      min-width: 240px;
+    }
+    .spot-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--red);
+    }
+    .pulse-dot-red {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+      animation: pulseRing 1.6s infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: .55; }
+    }
+    .spot-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .spot-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+    .micro-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .micro-chip.danger { color: var(--red); background: var(--red-bg); border-color: rgba(224,60,84,.3); }
+    .micro-chip.ok { color: var(--green); background: var(--green-bg); border-color: rgba(16,185,129,.3); }
+
+    .spot-energy {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hm-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      line-height: 1.2;
+      min-width: 68px;
+      text-align: center;
+    }
+    .hm-pill span {
+      color: var(--text-dim);
+      font-size: 8.5px;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .spot-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Interactive Toolbar */
+    .dir-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+    }
+    .dir-tabs {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .dir-tab {
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .dir-tab:hover { border-color: var(--accent); color: var(--text); }
+    .dir-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    [data-theme="light"] .dir-tab.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+
+    .dir-filters {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    #tableFilterGroup {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    .dir-input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 9px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      outline: none;
+    }
+    .dir-input:focus { border-color: var(--accent); }
+    .dir-search { min-width: 170px; flex: 1; max-width: 240px; }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+    .vt-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all .14s ease;
+    }
+    .vt-btn.active { background: var(--accent); color: var(--accent-ink); }
+    [data-theme="light"] .vt-btn.active { background: var(--accent-2); color: #fff; }
+
+    /* Main Split Workspace */
+    .grid-consumers {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 406px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1200px) {
+      .grid-consumers { grid-template-columns: 1fr; }
+    }
+
+    .panel-head-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dir-table-wrap {
+      overflow-x: auto;
+      max-height: 700px;
+      overflow-y: auto;
+    }
+    table.dir-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.dir-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-2);
+      white-space: nowrap;
+    }
+    table.dir-table tbody tr {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background .13s ease;
+    }
+    table.dir-table tbody tr:hover { background: var(--surface-2); }
+    table.dir-table tbody tr.selected {
+      background: var(--blue-bg);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    table.dir-table td {
+      padding: 9px 12px;
+      vertical-align: middle;
+    }
+
+    /* Visual Cards Grid Mode */
+    .cards-grid-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      max-height: 700px;
+      overflow-y: auto;
+    }
+    .consumer-vcard {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .consumer-vcard:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .consumer-vcard.selected {
+      border-color: var(--accent);
+      background: var(--blue-bg);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .vc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .vc-title { font-weight: 700; font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .kwh-mini-bar {
+      width: 146px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      overflow: hidden;
+      display: flex;
+      margin: 4px 0 0;
+      border: 1px solid var(--border);
+    }
+    .kwh-seg-cons { background: var(--green); height: 100%; }
+    .kwh-seg-loss { background: var(--yellow); height: 100%; }
+    .kwh-seg-theft { background: var(--red); height: 100%; }
+
+    .risk-heat-track {
+      width: 82px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+    .risk-heat-fill { height: 100%; border-radius: 99px; }
+
+    .state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 99px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .state-pill.normal { color: var(--green); background: var(--green-bg); border: 1px solid rgba(16,185,129,.35); }
+    .state-pill.alert { color: var(--red); background: var(--red-bg); border: 1px solid rgba(224,60,84,.4); }
+
+    .notice-pill {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--purple);
+      background: var(--purple-bg);
+      border: 1px solid rgba(167,139,250,.35);
+      vertical-align: middle;
+    }
+
+    /* Sticky Right Inspector */
+    .composer-panel {
+      position: sticky;
+      top: calc(var(--header-h) + 14px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 16px;
+    }
+    @media (max-width: 1200px) { .composer-panel { position: static; } }
+
+    .ins-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 9px;
+    }
+    .ins-identity {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    .copy-id-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color .14s ease, color .14s ease;
+    }
+    .copy-id-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    .ins-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      margin-bottom: 11px;
+    }
+    .ins-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 6px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .ins-tab:hover { color: var(--text); background: var(--surface-3); }
+    .ins-tab.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+    }
+    [data-theme="light"] .ins-tab.active { background: var(--accent-2); color: #fff; }
+
+    .ins-pane { display: none; flex-direction: column; gap: 10px; }
+    .ins-pane.active { display: flex; }
+
+    .visual-hero-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .sc-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex: 1;
+    }
+    .sc-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 5px;
+      text-align: center;
+    }
+    .sc-num { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; }
+    .sc-lbl { font-size: 8.5px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; }
+
+    .profile-kv {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .profile-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+    .profile-box .pk-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+    .profile-box .pk-val {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    /* Interactive Pill Grids */
+    .chip-wrap {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sig-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all .14s ease;
+    }
+    .sig-pill:hover { border-color: var(--accent); color: var(--text); }
+    .sig-pill.active {
+      background: var(--blue-bg);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Verdict & Notice Terms (Why Thief or Not) */
+    .verdict-banner {
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    .verdict-banner.is-thief {
+      background: linear-gradient(135deg, rgba(224, 60, 84, .12), var(--surface-2));
+      border-color: rgba(224, 60, 84, .38);
+      border-left: 3px solid var(--red);
+    }
+    .verdict-banner.not-thief {
+      background: linear-gradient(135deg, rgba(16, 185, 129, .12), var(--surface-2));
+      border-color: rgba(16, 185, 129, .38);
+      border-left: 3px solid var(--green);
+    }
+    .verdict-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .check-matrix {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .check-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 6px;
+      padding: 5px 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform .13s ease, border-color .14s ease, box-shadow .14s ease;
+      white-space: nowrap;
+    }
+    .check-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .check-pill.pass { color: var(--green); border-color: rgba(16, 185, 129, .35); }
+    .check-pill.fail { color: var(--red); border-color: rgba(224, 60, 84, .4); }
+    .check-pill.selected { box-shadow: 0 0 0 1px var(--accent); border-color: var(--accent); }
+
+    .terms-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+    .terms-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .terms-list {
+      margin: 7px 0 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text);
+      line-height: 1.38;
+    }
+
+    .sig-detail-callout {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 7px 10px;
+      line-height: 1.38;
+    }
+
+    .clause-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .clause-pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 6px 5px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: all .14s ease;
+    }
+    .clause-pill-btn:hover { border-color: var(--accent); color: var(--text); }
+    .clause-pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    [data-theme="light"] .clause-pill-btn.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+
+    .ai-clause-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .ai-auto-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-2);
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .ai-auto-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .ai-auto-btn:disabled { opacity: .6; cursor: wait; }
+    .ai-pick-banner {
+      margin-top: 6px;
+      font-size: 10.5px;
+      line-height: 1.38;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+
+    .editor-toggle-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px dashed var(--border-2);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color .14s ease, color .14s ease;
+    }
+    .editor-toggle-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    .notice-form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .notice-form-field label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--text-muted);
+    }
+    .notice-form-field textarea {
+      resize: vertical;
+      min-height: 58px;
+      line-height: 1.4;
+    }
+
+    .supply-compare-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .notice-sent-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon" data-logo="brand"></div>
+      <div class="sidebar-logo-text">
+        <div class="sidebar-logo-title">SMARTGRID</div>
+        <div class="sidebar-logo-sub">SENTINEL v1.3</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Navigation</div>
+      <a class="nav-item" data-page="landing.html" href="landing.html">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Home
+      </a>
+      <a class="nav-item" data-page="index.html" href="index.html">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> Command Center
+      </a>
+      <a class="nav-item" data-page="consumer.html" href="consumer.html">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Consumer Risk
+      </a>
+      <a class="nav-item" data-page="consumers.html" href="consumers.html">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Consumers &amp; Notices
+      </a>
+      <a class="nav-item" data-page="tract.html" href="tract.html">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> Tract Theft Tracker
+      </a>
+      <a class="nav-item" data-page="satellite.html" href="satellite.html">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 6a6 6 0 0 1 6 6"/><path d="M12 10a2 2 0 0 1 2 2"/><circle cx="5" cy="19" r="2"/><line x1="7" y1="17" x2="19" y2="5"/></svg></span> Satellite Analysis
+      </a>
+      <a class="nav-item" data-page="evidence.html" href="evidence.html">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1" fill="currentColor" stroke="none"/></svg></span> Evidence Ledger
+      </a>
+      <a class="nav-item" data-page="simulate.html" href="simulate.html">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v11l7 7 7-7V3h-4"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M6 17.5c1-1 2-1.5 3-1s2 1.5 3 1 2-1.5 3-1"/></svg></span> Simulation Lab
+      </a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="chain-status-sidebar">
+        <div class="chain-dot"></div>
+        <div class="chain-status-text" id="chainStatusText">CHECKING…</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-wrap">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <button class="hamburger" id="hamburger">☰</button>
+        <div class="feature-logo-badge" data-logo="directory"></div>
+        <div>
+          <div class="page-title">Consumers &amp; Notices</div>
+          <div class="page-subtitle">Supply · Consume · Monthly · Theft Notice</div>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <div class="api-status">
+          <div class="status-dot" id="apiStatusDot"></div>
+          <span id="apiStatusText">CONNECTING…</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" title="Switch to Light Mode" aria-label="Toggle theme"></button>
+        <div class="refresh-pill">↻ <span id="refreshCountdown">30s</span></div>
+      </div>
+    </div>
+
+    <div class="content page-wrap">
+
+      <!-- Interactive Visual KPI Strip -->
+      <div class="consumers-kpis">
+        <button type="button" class="stat total kpi-card-btn kpi-active" id="kpi-all" onclick="setDirTab('all')">
+          <div class="kpi-top-row">
+            <div class="stat-num" id="dirTotal">—</div>
+            <span class="kpi-pct-pill" id="kpiGridEff">—% billed</span>
+          </div>
+          <div class="stat-label">All Consumers</div>
+          <div class="kpi-bar-track"><div class="kpi-bar-fill" id="kpiBarTotal" style="width:100%;background:var(--blue);"></div></div>
+          <div class="kpi-sub" id="dirGridEnergy">—</div>
+        </button>
+
+        <button type="button" class="stat normal kpi-card-btn" id="kpi-normal" onclick="setDirTab('normal')">
+          <div class="kpi-top-row">
+            <div class="stat-num" id="dirNormal">—</div>
+            <span class="kpi-pct-pill" id="kpiNormPct" style="color:var(--green)">—%</span>
+          </div>
+          <div class="stat-label">Normal</div>
+          <div class="kpi-bar-track"><div class="kpi-bar-fill" id="kpiBarNormal" style="width:0%;background:var(--green);"></div></div>
+          <div class="kpi-sub" style="color:var(--green);">Compliant supply</div>
+        </button>
+
+        <button type="button" class="stat critical kpi-card-btn" id="kpi-alert" onclick="setDirTab('alert')">
+          <div class="kpi-top-row">
+            <div class="stat-num" id="dirAlert">—</div>
+            <span class="kpi-pct-pill" id="kpiAlertPct" style="color:var(--red)">—%</span>
+          </div>
+          <div class="stat-label">Alert / Theft</div>
+          <div class="kpi-bar-track"><div class="kpi-bar-fill" id="kpiBarAlert" style="width:0%;background:var(--red);"></div></div>
+          <div class="kpi-sub" style="color:var(--red);" id="dirAlertSub">—</div>
+        </button>
+
+        <button type="button" class="stat cases kpi-card-btn" id="kpi-notices" onclick="setDirTab('notices')">
+          <div class="kpi-top-row">
+            <div class="stat-num" id="dirNotices">—</div>
+            <span class="kpi-pct-pill">Ledger</span>
+          </div>
+          <div class="stat-label">Sent Notices</div>
+          <div class="kpi-bar-track"><div class="kpi-bar-fill" id="kpiBarNotices" style="width:0%;background:var(--purple);"></div></div>
+          <div class="kpi-sub">Dispatched cases</div>
+        </button>
+      </div>
+
+      <!-- Slim Visual #1 Highest-Theft Spotlight -->
+      <div class="highest-banner" id="highestTheftBanner" style="display:none;"></div>
+
+      <!-- Unified Interactive Toolbar -->
+      <div class="dir-toolbar">
+        <div class="dir-tabs">
+          <button type="button" class="dir-tab active" id="ft-all" onclick="setDirTab('all')">All</button>
+          <button type="button" class="dir-tab" id="ft-normal" onclick="setDirTab('normal')">✅ Normal</button>
+          <button type="button" class="dir-tab" id="ft-alert" onclick="setDirTab('alert')">🚨 Alert</button>
+          <button type="button" class="dir-tab" id="ft-critical" onclick="setDirTab('critical')">🔥 Critical</button>
+          <button type="button" class="dir-tab" id="ft-monthly" onclick="setDirTab('monthly')">📅 Monthly</button>
+          <button type="button" class="dir-tab" id="ft-notices" onclick="setDirTab('notices')">📩 Notices (<span id="tabNoticesCount">0</span>)</button>
+        </div>
+        <div class="dir-filters">
+          <div id="tableFilterGroup">
+            <input type="text" id="consumerSearch" class="dir-input dir-search" placeholder="Filter ID, feeder, zone…" oninput="applyFilters()" />
+            <select id="zoneFilter" class="dir-input" onchange="applyFilters()">
+              <option value="ALL">All Zones</option>
+            </select>
+            <select id="scheduleFilter" class="dir-input" onchange="applyFilters()" title="Filter Daytime vs Nighttime Thieves">
+              <option value="ALL">All Schedules</option>
+              <option value="day">☀️ Day Thief</option>
+              <option value="night">🌙 Night Thief</option>
+              <option value="continuous">🔄 24×7 Bypass</option>
+              <option value="compliant">✅ Compliant</option>
+            </select>
+            <select id="sortSelect" class="dir-input" onchange="applyFilters()">
+              <option value="severity">Top Theft</option>
+              <option value="risk">Top Risk %</option>
+              <option value="theft_pct">Theft %</option>
+              <option value="supplied">Supplied</option>
+              <option value="consumed">Consumed</option>
+              <option value="name">Name A–Z</option>
+            </select>
+            <select id="pageLimit" class="dir-input" onchange="applyFilters()">
+              <option value="50">50</option>
+              <option value="150">150</option>
+              <option value="1000">All</option>
+            </select>
+            <div class="view-toggle" title="Switch list layout">
+              <button type="button" class="vt-btn active" id="vt-table" onclick="setListView('table')">☰ Table</button>
+              <button type="button" class="vt-btn" id="vt-cards" onclick="setListView('cards')">⊞ Cards</button>
+            </div>
+          </div>
+          <button type="button" class="btn-sm" onclick="loadConsumersDirectory()">🔄</button>
+        </div>
+      </div>
+
+      <!-- Split Workspace -->
+      <div class="grid-consumers">
+
+        <!-- LEFT: Table / Visual Cards / Monthly / Notices -->
+        <section class="panel" style="padding:0;overflow:hidden;">
+          <div class="panel-head-bar">
+            <div class="panel-title" style="margin:0;" id="leftPanelTitle">Consumer Registry</div>
+            <span class="mono" style="font-size:10.5px;color:var(--text-muted);" id="visibleCountLbl">Loading…</span>
+          </div>
+
+          <div id="directoryTableContainer" class="dir-table-wrap">
+            <table class="dir-table">
+              <thead>
+                <tr>
+                  <th>Consumer</th>
+                  <th>Zone · Feeder</th>
+                  <th>Supplied / Consumed</th>
+                  <th>Risk</th>
+                  <th style="text-align:right;">Notice</th>
+                </tr>
+              </thead>
+              <tbody id="consumerTableBody">
+                <tr><td colspan="5" style="text-align:center;padding:36px;color:var(--text-dim)"><span class="spinner"></span> Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="directoryCardsContainer" class="cards-grid-wrap" style="display:none;"></div>
+          <div id="sentNoticesContainer" style="display:none;padding:14px 16px;max-height:700px;overflow-y:auto;"></div>
+          <div id="monthlyMonitoringContainer" style="display:none;padding:14px 16px;max-height:700px;overflow-y:auto;"></div>
+        </section>
+
+        <!-- RIGHT: Visual Tabbed Inspector -->
+        <section class="panel composer-panel" id="noticeComposerPanel">
+          <div class="ins-head">
+            <div class="panel-title orange" style="margin:0;">Consumer Console</div>
+            <button type="button" class="btn-sm" id="jumpHighestBtn" onclick="selectHighestOffender()">🚨 #1 Thief</button>
+          </div>
+
+          <div id="composerContent">
+            <div style="text-align:center;padding:30px;color:var(--text-dim)"><span class="spinner"></span></div>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let allConsumers = [];
+    let filteredConsumers = [];
+    let summaryData = {};
+    let sentNotices = [];
+    let monthlyData = null;
+    let monthlyByCode = {};
+    let activeTab = 'all';
+    let activeView = 'table';
+    let activeInspectorTab = 'overview';
+    let selectedCode = null;
+    let firstLoad = false;
+    let editorExpanded = false;
+    let termsExpanded = true;
+    let selectedNoticeReasons = new Set();
+
+    const CLAUSE_OPTIONS = [
+      { key: 'sec135', short: 'Sec 135 Theft', full: 'Section 135 — Theft of Electricity (Electricity Act 2003)' },
+      { key: 'sec126', short: 'Sec 126 Excess', full: 'Section 126 — Unauthorized Use / Excess Load Assessment' },
+      { key: 'audit',  short: 'Clearance / Audit', full: 'Compliance & Meter Verification Notice (Non-Theft / Audit)' },
+    ];
+
+    function getConsumerVerdict(c) {
+      const isThief = c.is_thief !== undefined ? Boolean(c.is_thief) : (c.alert_state === 'Alert');
+      const why = Array.isArray(c.why_thief_or_not) && c.why_thief_or_not.length
+        ? c.why_thief_or_not
+        : [
+            {
+              criterion: 'Feeder Balance',
+              status: c.tract_status === 'Normal' ? 'WITHIN LIMIT' : 'DEFICIT',
+              passed: c.tract_status === 'Normal',
+              explanation: c.tract_status === 'Normal'
+                ? `Supplied ${c.supplied_kwh.toFixed(1)} kWh aligns with Consumed ${c.consumed_kwh.toFixed(1)} kWh within tolerance.`
+                : `${c.theft_kwh.toFixed(1)} kWh (${c.theft_pct.toFixed(1)}%) unaccounted between Supplied & Consumed.`,
+            },
+            {
+              criterion: 'AI Ensemble',
+              status: c.risk_band === 'Normal' ? 'NORMAL' : c.risk_band.toUpperCase(),
+              passed: c.risk_band === 'Normal',
+              explanation: c.risk_band === 'Normal'
+                ? `ML risk ${c.risk_score.toFixed(1)}% is below theft alert threshold.`
+                : `ML risk ${c.risk_score.toFixed(1)}% (${c.risk_band}) flags anomalous electrical pattern.`,
+            },
+            {
+              criterion: 'Satellite VIIRS',
+              status: c.satellite_status || 'Normal',
+              passed: c.satellite_status === 'Normal' || c.satellite_status === 'Unknown',
+              explanation: c.satellite_status === 'Normal' || c.satellite_status === 'Unknown'
+                ? 'Orbital nightlight radiance aligns with billed usage.'
+                : `VIIRS radiance gap ${Number(c.satellite_mismatch_pct || 0).toFixed(1)}% indicates unbilled night load.`,
+            },
+          ];
+      const terms = Array.isArray(c.legal_terms) && c.legal_terms.length
+        ? c.legal_terms
+        : (isThief
+          ? [
+              `Why Thief: Deficit ${c.theft_kwh.toFixed(1)} kWh & AI score ${c.risk_score.toFixed(1)}% exceed technical loss limits.`,
+              'Sec 135 / 126 Assessment: Unaccounted energy attracts provisional recovery tariff.',
+              '7-Day Inspection Rule: Keep meter seals & CT wiring intact for vigilance verification.',
+            ]
+          : [
+              `Why Not Thief: Supplied ${c.supplied_kwh.toFixed(1)} kWh matches Billed ${c.consumed_kwh.toFixed(1)} kWh + line loss with Normal ML score (${c.risk_score.toFixed(1)}%).`,
+              'Zero Penalty Guarantee: No theft surcharge or disconnection applies unless tampering is observed.',
+            ]);
+      return {
+        isThief,
+        verdictTitle: c.verdict_title || (isThief ? `Classified: Theft Risk (${c.risk_band})` : 'Not a Thief — Compliant Supply'),
+        verdictSummary: c.verdict_summary || (isThief ? 'Account flagged due to supply deficit or AI risk indicators.' : 'Consumer is NOT classified as a thief; telemetry is within normal tolerance.'),
+        why,
+        terms,
+      };
+    }
+
+    function compactNum(val) {
+      const n = Number(val || 0);
+      if (n >= 1000000) return `${(n / 1000000).toFixed(2)}M`;
+      if (n >= 10000) return `${(n / 1000).toFixed(1)}k`;
+      return Math.round(n).toLocaleString();
+    }
+
+    function shortZone(c) {
+      return (c.zone || 'Grid').replace(/\s+Zone$/i, '');
+    }
+
+    function shortCoords(c) {
+      const lat = Number(c.latitude);
+      const lon = Number(c.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        return `${lat.toFixed(1)}°N, ${lon.toFixed(1)}°E`;
+      }
+      return c.location_coords || '';
+    }
+
+    function cleanAddress(c) {
+      const raw = String(c.address || '');
+      return raw.replace(/\s*,\s*Maharashtra Grid\s*\([^)]*\)/i, '').trim() || raw;
+    }
+
+    function shortReasonTag(c) {
+      if (c.alert_state !== 'Alert') return '✓ Compliant';
+      const txt = `${c.primary_reason || ''} ${(c.reasons || []).join(' ')}`.toLowerCase();
+      if (txt.includes('drop') || txt.includes('zero')) return '📉 Drop';
+      if (txt.includes('viirs') || txt.includes('satellite')) return '🛰 VIIRS Gap';
+      if (txt.includes('deficit') || txt.includes('feeder') || txt.includes('tract')) return '⚡ Deficit';
+      if (txt.includes('load') || txt.includes('surge') || txt.includes('excess')) return '📈 Overload';
+      if (txt.includes('tamper') || txt.includes('bypass')) return '🔧 Bypass';
+      return '🚨 Multi-Risk';
+    }
+
+    function signalTagChips(c) {
+      if (c.alert_state !== 'Alert') {
+        return [{ tag: '✓ Normal Telemetry', detail: c.primary_reason }];
+      }
+      const list = [];
+      (c.reasons || []).forEach(r => {
+        const low = r.toLowerCase();
+        let tag = '🚨 Risk Signal';
+        if (low.includes('deficit') || low.includes('unaccounted')) tag = `⚡ Deficit -${c.theft_kwh.toFixed(1)} kWh`;
+        else if (low.includes('viirs') || low.includes('satellite')) tag = `🛰 VIIRS ${Number(c.satellite_mismatch_pct || 0).toFixed(0)}%`;
+        else if (low.includes('ensemble') || low.includes('ml')) tag = `🤖 AI ${c.risk_score.toFixed(0)}%`;
+        else if (low.includes('drop') || low.includes('anomaly')) tag = '📉 Consumption Drop';
+        else if (low.includes('load') || low.includes('surge')) tag = '📈 Excess Load';
+        list.push({ tag, detail: r });
+      });
+      return list.length ? list : [{ tag: shortReasonTag(c), detail: c.primary_reason }];
+    }
+
+    function buildMiniGaugeSvg(pct, color, size = 50) {
+      const p = Math.max(0, Math.min(100, Number(pct || 0)));
+      const r = 20;
+      const circ = 2 * Math.PI * r;
+      const dash = (p / 100) * circ;
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 52 52" style="flex-shrink:0;" aria-hidden="true">
+          <circle cx="26" cy="26" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="5"/>
+          <circle cx="26" cy="26" r="${r}" fill="none" stroke="${color}" stroke-width="5"
+            stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 26 26)"/>
+          <text x="26" y="30" text-anchor="middle" fill="${color}" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">${Math.round(p)}%</text>
+        </svg>`;
+    }
+
+    function copyQuickText(txt, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(`Copied ${label}: ${txt}`, 'info')).catch(() => {});
+      }
+    }
+
+    async function loadConsumersDirectory(isAutoRefresh = false) {
+      try {
+        const [dirRes, ntcRes] = await Promise.all([
+          fetch(`${API}/consumers/directory`),
+          fetch(`${API}/notices?limit=150`),
+        ]);
+        if (!dirRes.ok) throw new Error(`Directory API HTTP ${dirRes.status}`);
+        const d = await dirRes.json();
+        const nd = ntcRes.ok ? await ntcRes.json() : { total: 0, notices: [] };
+
+        allConsumers = d.consumers || [];
+        summaryData = d.summary || {};
+        sentNotices = nd.notices || [];
+
+        renderSummaryStrip();
+        renderHighestSpotlight();
+        populateZones();
+        applyFilters();
+        renderSentNotices();
+
+        if (!firstLoad && allConsumers.length) {
+          firstLoad = true;
+          const urlCode = new URLSearchParams(location.search).get('code');
+          const initial = (urlCode && allConsumers.find(c => c.consumer_code === urlCode))
+            || summaryData.highest_theft_consumer
+            || allConsumers[0];
+          if (initial) selectConsumerProfile(initial.consumer_code, false);
+        } else if (!isAutoRefresh && selectedCode && !document.getElementById('sendNoticeForm')) {
+          selectConsumerProfile(selectedCode, false);
+        }
+      } catch (e) {
+        document.getElementById('consumerTableBody').innerHTML =
+          `<tr><td colspan="5" style="padding:24px"><div class="error-msg">${_escDossierHtml(e.message)}</div></td></tr>`;
+      }
+    }
+
+    function renderSummaryStrip() {
+      const s = summaryData;
+      const tot = Math.max(1, s.total_consumers || 1);
+      const norm = s.normal_count || 0;
+      const alert = s.alert_count || 0;
+      const ntc = s.notices_sent_count || sentNotices.length || 0;
+      const sup = Math.max(1, s.total_supplied_kwh || 1);
+      const con = s.total_consumed_kwh || 0;
+
+      animateCount(document.getElementById('dirTotal'), s.total_consumers || 0, 400);
+      animateCount(document.getElementById('dirNormal'), norm, 400);
+      animateCount(document.getElementById('dirAlert'), alert, 400);
+      animateCount(document.getElementById('dirNotices'), ntc, 350);
+
+      const effEl = document.getElementById('kpiGridEff');
+      if (effEl) effEl.textContent = `${Math.round((con / sup) * 100)}% billed`;
+      const normPctEl = document.getElementById('kpiNormPct');
+      if (normPctEl) normPctEl.textContent = `${((norm / tot) * 100).toFixed(1)}%`;
+      const alertPctEl = document.getElementById('kpiAlertPct');
+      if (alertPctEl) alertPctEl.textContent = `${((alert / tot) * 100).toFixed(1)}%`;
+
+      const barNorm = document.getElementById('kpiBarNormal');
+      if (barNorm) barNorm.style.width = `${Math.min(100, (norm / tot) * 100).toFixed(1)}%`;
+      const barAlert = document.getElementById('kpiBarAlert');
+      if (barAlert) barAlert.style.width = `${Math.min(100, (alert / tot) * 100).toFixed(1)}%`;
+      const barNtc = document.getElementById('kpiBarNotices');
+      if (barNtc) barNtc.style.width = `${Math.min(100, (ntc / Math.max(1, alert)) * 100).toFixed(1)}%`;
+
+      const gridEnergyEl = document.getElementById('dirGridEnergy');
+      if (gridEnergyEl) {
+        gridEnergyEl.textContent = `${compactNum(s.total_supplied_kwh)} Sup · ${compactNum(con)} Con kWh`;
+      }
+      const alertSub = document.getElementById('dirAlertSub');
+      if (alertSub) {
+        alertSub.textContent = `☀️ ${s.day_thief_count || 0} Day · 🌙 ${s.night_thief_count || 0} Night · 🔄 ${s.continuous_thief_count || 0} 24×7`;
+      }
+      const tabCnt = document.getElementById('tabNoticesCount');
+      if (tabCnt) tabCnt.textContent = ntc;
+    }
+
+    function renderHighestSpotlight() {
+      const box = document.getElementById('highestTheftBanner');
+      const top = summaryData.highest_theft_consumer;
+      if (!box || !top) return;
+
+      box.style.display = 'flex';
+      box.innerHTML = `
+        <div class="spot-left">
+          ${buildMiniGaugeSvg(top.risk_score, 'var(--red)', 52)}
+          <div style="min-width:0;">
+            <div class="spot-kicker"><span class="pulse-dot-red"></span> #1 HIGHEST THEFT</div>
+            <div class="spot-name" style="cursor:pointer;" onclick="selectConsumerProfile('${_escDossierHtml(top.consumer_code)}', false)">${_escDossierHtml(top.name)}</div>
+            <div class="spot-chips">
+              <span class="badge badge-${BC(top.risk_band)}">${_escDossierHtml(top.risk_band)}</span>
+              ${dayNightBadgeHtml(top.schedule_key, top.theft_schedule)}
+              <span class="micro-chip">${_escDossierHtml(shortZone(top))} · ${_escDossierHtml(top.supply_node_code)} · ${_escDossierHtml(top.transformer_id)}</span>
+              <span class="micro-chip danger" title="${_escDossierHtml(top.primary_reason)}">${_escDossierHtml(shortReasonTag(top))}</span>
+            </div>
+          </div>
+        </div>
+        <div class="spot-energy">
+          <div class="hm-pill"><span>Supplied</span><b style="color:var(--blue)">${top.supplied_kwh.toFixed(0)}</b></div>
+          <div class="hm-pill"><span>Consumed</span><b style="color:var(--green)">${top.consumed_kwh.toFixed(0)}</b></div>
+          <div class="hm-pill"><span>Theft</span><b style="color:var(--red)">-${top.theft_kwh.toFixed(1)} kWh</b></div>
+        </div>
+        <div class="spot-actions">
+          <button type="button" class="btn-primary btn-seal-urgent" onclick="quickSendTopNotice('${_escDossierHtml(top.consumer_code)}')">📩 Send Notice</button>
+          <button type="button" class="btn-sm" onclick="selectConsumerProfile('${_escDossierHtml(top.consumer_code)}', true)" title="Edit notice details">✏️</button>
+          <a class="btn-sm" href="consumer.html?code=${encodeURIComponent(top.consumer_code)}" title="Risk Heatmap">🎯</a>
+        </div>`;
+    }
+
+    function populateZones() {
+      const sel = document.getElementById('zoneFilter');
+      if (!sel) return;
+      const cur = sel.value;
+      const zones = summaryData.zones || [...new Set(allConsumers.map(c => c.zone).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="ALL">All Zones</option>` + zones.map(z => `<option value="${_escDossierHtml(z)}">${_escDossierHtml(z)}</option>`).join('');
+      if (zones.includes(cur)) sel.value = cur;
+    }
+
+    function setListView(mode) {
+      activeView = mode;
+      document.getElementById('vt-table')?.classList.toggle('active', mode === 'table');
+      document.getElementById('vt-cards')?.classList.toggle('active', mode === 'cards');
+      if (activeTab !== 'monthly' && activeTab !== 'notices') {
+        document.getElementById('directoryTableContainer').style.display = mode === 'table' ? 'block' : 'none';
+        document.getElementById('directoryCardsContainer').style.display = mode === 'cards' ? 'grid' : 'none';
+        applyFiltersHighlightOnly();
+      }
+    }
+
+    function setDirTab(tab) {
+      activeTab = tab;
+      ['all', 'normal', 'alert', 'critical', 'monthly', 'notices'].forEach(t => {
+        document.getElementById(`ft-${t}`)?.classList.toggle('active', t === tab);
+      });
+      ['all', 'normal', 'alert', 'notices'].forEach(t => {
+        document.getElementById(`kpi-${t}`)?.classList.toggle('kpi-active', t === tab || (tab === 'critical' && t === 'alert'));
+      });
+
+      const tableWrap = document.getElementById('directoryTableContainer');
+      const cardsWrap = document.getElementById('directoryCardsContainer');
+      const noticesWrap = document.getElementById('sentNoticesContainer');
+      const monthlyWrap = document.getElementById('monthlyMonitoringContainer');
+      const filterGroup = document.getElementById('tableFilterGroup');
+      const titleEl = document.getElementById('leftPanelTitle');
+
+      tableWrap.style.display = 'none';
+      cardsWrap.style.display = 'none';
+      noticesWrap.style.display = 'none';
+      monthlyWrap.style.display = 'none';
+      if (filterGroup) filterGroup.style.display = (tab === 'monthly' || tab === 'notices') ? 'none' : 'flex';
+
+      if (tab === 'notices') {
+        noticesWrap.style.display = 'block';
+        titleEl.textContent = 'Sent Notices';
+        renderSentNotices();
+      } else if (tab === 'monthly') {
+        monthlyWrap.style.display = 'block';
+        titleEl.textContent = 'Monthly Grid Telemetry';
+        loadGridMonthlyMonitoring();
+      } else {
+        tableWrap.style.display = activeView === 'table' ? 'block' : 'none';
+        cardsWrap.style.display = activeView === 'cards' ? 'grid' : 'none';
+        titleEl.textContent = tab === 'normal'
+          ? 'Normal Meters'
+          : tab === 'critical'
+            ? 'Critical Theft Offenders'
+            : tab === 'alert'
+              ? 'Alert / Theft'
+              : 'All Consumers';
+        applyFilters();
+      }
+    }
+
+    async function loadGridMonthlyMonitoring() {
+      const wrap = document.getElementById('monthlyMonitoringContainer');
+      const lbl = document.getElementById('visibleCountLbl');
+      if (!wrap) return;
+      const nodeSel = document.getElementById('monthlyNodeSelect')?.value || 'ALL';
+      const zoneSel = document.getElementById('monthlyZoneSelect')?.value || 'ALL';
+      if (!monthlyData) {
+        wrap.innerHTML = `<div style="text-align:center;padding:34px;color:var(--text-dim)"><span class="spinner"></span> Loading monthly grid…</div>`;
+      }
+      try {
+        const res = await fetch(`${API}/monitoring/monthly?zone=${encodeURIComponent(zoneSel)}&node_code=${encodeURIComponent(nodeSel)}`);
+        if (!res.ok) throw new Error(`Monthly API HTTP ${res.status}`);
+        monthlyData = await res.json();
+        renderGridMonthlyMonitoring(zoneSel, nodeSel);
+        if (activeTab === 'monthly' && lbl) {
+          lbl.textContent = `${monthlyData.summary.total_months} mo · ${compactNum(monthlyData.summary.total_readings)} logs`;
+        }
+      } catch (e) {
+        wrap.innerHTML = `<div class="error-msg">${_escDossierHtml(e.message)}</div>`;
+      }
+    }
+
+    function renderGridMonthlyMonitoring(selZone = 'ALL', selNode = 'ALL') {
+      const wrap = document.getElementById('monthlyMonitoringContainer');
+      if (!wrap || !monthlyData) return;
+      const s = monthlyData.summary || {};
+      const months = monthlyData.months || [];
+      const subs = monthlyData.substations || [];
+
+      const zoneOpts = [`<option value="ALL">All Zones</option>`]
+        .concat((s.zones || []).map(z => `<option value="${_escDossierHtml(z)}"${z === selZone ? ' selected' : ''}>${_escDossierHtml(z)}</option>`)).join('');
+      const nodeOpts = [`<option value="ALL">All Substations</option>`]
+        .concat((s.nodes || []).map(n => `<option value="${_escDossierHtml(n.node_code)}"${n.node_code === selNode ? ' selected' : ''}>${_escDossierHtml(n.node_code)} · ${_escDossierHtml(n.name)}</option>`)).join('');
+
+      let chartHtml = '';
+      if (months.length > 1) {
+        chartHtml = `<div class="trend-wrap" style="margin-bottom:12px;">
+          <div class="trend-header">
+            <div class="trend-title">Monthly Grid Supply vs. Consume (kWh)</div>
+            <div class="trend-meta">
+              <span style="color:var(--blue)">● Sup</span>
+              <span style="color:var(--green)">● Con</span>
+              <span style="color:var(--red)">● Theft</span>
+            </div>
+          </div>
+          ${buildNeatTrendSvg({
+            dates: months.map(m => m.month + '-01'),
+            series: [
+              { label: 'Supplied', values: months.map(m => m.supplied_kwh), color: 'var(--blue)', dash: '5,3', width: 2.2, dotRadius: 3.5 },
+              { label: 'Consumed', values: months.map(m => m.consumed_kwh), color: 'var(--green)', width: 2.2, dotRadius: 3.5 },
+              { label: 'Stolen', values: months.map(m => m.theft_kwh), color: 'var(--red)', area: true, width: 2.2, dotRadius: 3.5 },
+            ],
+            minYMax: 100,
+            yStepFn: raw => Math.max(100, Math.ceil(raw / 200) * 200),
+            ySuffix: '',
+            unitSuffix: ' kWh',
+            yAxisLabel: 'KWH',
+            xAxisLabel: 'MONTH',
+            ariaLabel: 'Monthly Grid Electricity Supply vs Consumed Chart',
+          })}
+        </div>`;
+      }
+
+      const monthRows = months.map(m => {
+        const stColor = BAND_COLOR[m.status] || 'var(--green)';
+        return `<tr>
+          <td><b>${_escDossierHtml(m.month_label)}</b></td>
+          <td class="mono" style="color:var(--blue);font-weight:700;">${compactNum(m.supplied_kwh)}</td>
+          <td class="mono" style="color:var(--green);font-weight:700;">${compactNum(m.consumed_kwh)}</td>
+          <td class="mono" style="color:var(--red);font-weight:700;">${compactNum(m.theft_kwh)} (${m.theft_pct.toFixed(1)}%)</td>
+          <td><span class="badge badge-${BC(m.status)}" style="color:${stColor}">${_escDossierHtml(m.status)}</span></td>
+        </tr>`;
+      }).join('');
+
+      const subCards = subs.map(sn => `
+        <div class="profile-box" style="padding:9px 11px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <b style="font-size:11.5px;">${_escDossierHtml(sn.node_code)} · ${_escDossierHtml(sn.name)}</b>
+            <span class="micro-chip danger">${sn.theft_pct.toFixed(1)}%</span>
+          </div>
+          <div class="kpi-bar-track" style="margin:6px 0 4px;"><div class="kpi-bar-fill" style="width:${Math.min(100, sn.theft_pct * 2.5).toFixed(0)}%;background:var(--red);"></div></div>
+          <div class="mono" style="font-size:10px;color:var(--text-muted);">
+            <b style="color:var(--blue)">${compactNum(sn.supplied_kwh)}</b> / <b style="color:var(--green)">${compactNum(sn.consumed_kwh)}</b> · <b style="color:var(--red)">-${compactNum(sn.theft_kwh)}</b>
+          </div>
+        </div>`).join('');
+
+      wrap.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="monthlyZoneSelect" class="dir-input" onchange="loadGridMonthlyMonitoring()">${zoneOpts}</select>
+            <select id="monthlyNodeSelect" class="dir-input" onchange="loadGridMonthlyMonitoring()">${nodeOpts}</select>
+          </div>
+          <span class="micro-chip danger">Peak: ${_escDossierHtml(s.peak_theft_month || 'N/A')}</span>
+        </div>
+        <div class="sc-kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px;">
+          <div class="sc-cell"><div class="sc-num" style="color:var(--blue)">${compactNum(s.total_supplied_kwh)}</div><div class="sc-lbl">Supplied</div></div>
+          <div class="sc-cell"><div class="sc-num" style="color:var(--green)">${compactNum(s.total_consumed_kwh)}</div><div class="sc-lbl">Consumed</div></div>
+          <div class="sc-cell"><div class="sc-num" style="color:var(--red)">${compactNum(s.total_theft_kwh)}</div><div class="sc-lbl">Theft kWh</div></div>
+          <div class="sc-cell"><div class="sc-num">${s.total_months || 0} Mo</div><div class="sc-lbl">${compactNum(s.total_readings)} Logs</div></div>
+        </div>
+        ${chartHtml}
+        <div style="overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:12px;">
+          <table class="dir-table">
+            <thead>
+              <tr><th>Month</th><th>Supplied</th><th>Consumed</th><th>Theft</th><th>Status</th></tr>
+            </thead>
+            <tbody>${monthRows || '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text-dim);">No monthly records.</td></tr>'}</tbody>
+          </table>
+        </div>
+        ${subCards ? `<div class="profile-kv">${subCards}</div>` : ''}
+      `;
+    }
+
+    async function loadConsumerMonthly(code) {
+      const box = document.getElementById('consumerMonthlyBox');
+      if (!box) return;
+      try {
+        const res = await fetch(`${API}/consumers/${encodeURIComponent(code)}/monthly`);
+        if (!res.ok) throw new Error('Unable to load monthly history');
+        const md = await res.json();
+        monthlyByCode[code] = md;
+        if (selectedCode !== code) return;
+        const ms = md.months || [];
+        if (!ms.length) {
+          box.innerHTML = `<div style="font-size:11px;color:var(--text-muted);text-align:center;padding:18px;">No monthly telemetry yet.</div>`;
+          return;
+        }
+        const chartHtml = ms.length > 1 ? `
+          <div style="margin-bottom:8px;">
+            ${buildNeatTrendSvg({
+              dates: ms.map(m => m.month + '-01'),
+              series: [
+                { label: 'Supplied', values: ms.map(m => m.supplied_kwh), color: 'var(--blue)', dash: '5,3', width: 2, dotRadius: 3 },
+                { label: 'Consumed', values: ms.map(m => m.consumed_kwh), color: 'var(--green)', width: 2, dotRadius: 3 },
+                { label: 'Stolen', values: ms.map(m => m.theft_kwh), color: 'var(--red)', area: true, width: 2, dotRadius: 3 },
+              ],
+              minYMax: 40,
+              yStepFn: raw => {
+                const s = raw > 400 ? 100 : 20;
+                return Math.max(s * 2, Math.ceil(raw / s) * s);
+              },
+              ySuffix: '',
+              unitSuffix: ' kWh',
+              yAxisLabel: 'KWH',
+              xAxisLabel: 'MONTH',
+              ariaLabel: 'Consumer Monthly Electricity Chart',
+            })}
+          </div>` : '';
+
+        const recent = ms.slice(-6).reverse();
+        const rowsHtml = recent.map(m => `
+          <tr>
+            <td class="mono" style="font-weight:700;">${_escDossierHtml(m.month_label)}</td>
+            <td class="mono" style="color:var(--blue);">${m.supplied_kwh.toFixed(0)}</td>
+            <td class="mono" style="color:var(--green);">${m.consumed_kwh.toFixed(0)}</td>
+            <td class="mono" style="color:${m.theft_kwh > 0 ? 'var(--red)' : 'var(--text-muted)'};">${m.theft_kwh.toFixed(1)} (${m.theft_pct.toFixed(0)}%)</td>
+          </tr>`).join('');
+
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="micro-chip">📅 ${md.total_months} Mo</span>
+            <span class="mono" style="font-size:10px;color:var(--text-muted);"><b style="color:var(--green)">${md.total_consumed_kwh.toFixed(0)}</b> Con · <b style="color:var(--red)">-${md.total_theft_kwh.toFixed(0)}</b> Theft</span>
+          </div>
+          ${chartHtml}
+          <div style="max-height:190px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;">
+            <table class="dir-table" style="font-size:10.5px;">
+              <thead><tr><th>Month</th><th>Sup</th><th>Con</th><th>Theft</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>`;
+      } catch (e) {
+        box.innerHTML = `<div style="font-size:11px;color:var(--text-dim);padding:12px;">Monthly history unavailable.</div>`;
+      }
+    }
+
+    function applyFilters() {
+      const q = (document.getElementById('consumerSearch')?.value || '').trim().toLowerCase();
+      const zoneVal = document.getElementById('zoneFilter')?.value || 'ALL';
+      const schedVal = document.getElementById('scheduleFilter')?.value || 'ALL';
+      const sortBy = document.getElementById('sortSelect')?.value || 'severity';
+      const limit = parseInt(document.getElementById('pageLimit')?.value || '50', 10);
+
+      let list = [...allConsumers];
+      if (activeTab === 'normal') list = list.filter(c => c.alert_state === 'Normal');
+      if (activeTab === 'alert') list = list.filter(c => c.alert_state === 'Alert');
+      if (activeTab === 'critical') list = list.filter(c => c.risk_band === 'Critical' || c.tract_status === 'Critical');
+      if (zoneVal !== 'ALL') list = list.filter(c => c.zone === zoneVal);
+      if (schedVal !== 'ALL') list = list.filter(c => (c.schedule_key || 'compliant') === schedVal);
+      if (q) {
+        list = list.filter(c =>
+          `${c.name} ${c.consumer_code} ${c.address} ${c.transformer_id} ${c.supply_node_code} ${c.supply_node_name} ${c.theft_schedule || ''} ${c.primary_reason}`.toLowerCase().includes(q)
+        );
+      }
+
+      list.sort((a, b) => {
+        if (sortBy === 'risk') return (b.risk_score - a.risk_score) || (b.theft_kwh - a.theft_kwh);
+        if (sortBy === 'theft_pct') return (b.theft_pct - a.theft_pct) || (b.risk_score - a.risk_score);
+        if (sortBy === 'supplied') return b.supplied_kwh - a.supplied_kwh;
+        if (sortBy === 'consumed') return b.consumed_kwh - a.consumed_kwh;
+        if (sortBy === 'name') return a.name.localeCompare(b.name);
+        return (b.severity_score - a.severity_score) || (b.theft_kwh - a.theft_kwh);
+      });
+
+      filteredConsumers = list;
+      const shown = list.slice(0, limit);
+      const lbl = document.getElementById('visibleCountLbl');
+      if (lbl && activeTab !== 'notices' && activeTab !== 'monthly') {
+        lbl.textContent = `${shown.length} / ${list.length}`;
+      }
+      renderConsumerList(shown);
+    }
+
+    function renderConsumerList(rows) {
+      renderConsumerTable(rows);
+      renderConsumerCards(rows);
+    }
+
+    function renderConsumerTable(rows) {
+      const tbody = document.getElementById('consumerTableBody');
+      if (!tbody) return;
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:34px;color:var(--text-dim)">No consumers match filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(c => {
+        const isSel = selectedCode === c.consumer_code;
+        const isAlert = c.alert_state === 'Alert';
+        const sup = Math.max(c.supplied_kwh, 0.01);
+        const consW = Math.min(100, (c.consumed_kwh / sup) * 100);
+        const lossW = Math.min(100 - consW, (c.technical_loss_kwh / sup) * 100);
+        const theftW = Math.max(0, Math.min(100 - consW - lossW, (c.theft_kwh / sup) * 100));
+        const color = isAlert ? (BAND_COLOR[c.risk_band] || 'var(--red)') : 'var(--green)';
+        const rTag = shortReasonTag(c);
+
+        return `
+          <tr class="${isSel ? 'selected' : ''}" onclick="selectConsumerProfile('${_escDossierHtml(c.consumer_code)}', false)">
+            <td>
+              <div style="font-weight:700;color:var(--text);font-size:12.5px;white-space:nowrap;">
+                ${_escDossierHtml(c.name)}${c.notices_sent ? `<span class="notice-pill">📩 ${c.notices_sent}</span>` : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:5px;margin-top:3px;flex-wrap:wrap;">
+                <span class="state-pill ${isAlert ? 'alert' : 'normal'}">${_escDossierHtml(c.risk_band)}</span>
+                ${isAlert ? dayNightBadgeHtml(c.schedule_key, c.schedule_key === 'day' ? 'Day Thief' : c.schedule_key === 'night' ? 'Night Thief' : '24×7') : ''}
+                <span class="mono" style="font-size:9.5px;color:var(--text-dim);">${_escDossierHtml(c.consumer_code.slice(0, 8))}</span>
+              </div>
+            </td>
+            <td title="${_escDossierHtml(c.address)} · ${_escDossierHtml(c.location_coords)}">
+              <div class="mono" style="font-size:11px;font-weight:700;color:var(--text);white-space:nowrap;">
+                ${_escDossierHtml(shortZone(c))} · ${_escDossierHtml(c.supply_node_code)}
+              </div>
+              <div class="mono" style="font-size:9.5px;color:var(--text-muted);margin-top:2px;white-space:nowrap;">
+                ${_escDossierHtml(c.transformer_id)} · ${_escDossierHtml(shortCoords(c))}
+              </div>
+            </td>
+            <td>
+              <div class="mono" style="font-size:10.5px;white-space:nowrap;">
+                <span style="color:var(--blue);font-weight:700;">${c.supplied_kwh.toFixed(0)}</span>
+                <span style="color:var(--text-dim);">/</span>
+                <span style="color:var(--green);font-weight:700;">${c.consumed_kwh.toFixed(0)}</span>
+                ${c.theft_kwh > 0 ? `<span style="color:var(--red);font-weight:700;margin-left:4px;">-${c.theft_kwh.toFixed(0)} kWh</span>` : ''}
+              </div>
+              <div class="kwh-mini-bar" title="Sup ${c.supplied_kwh.toFixed(1)} | Con ${c.consumed_kwh.toFixed(1)} | Theft ${c.theft_kwh.toFixed(1)} kWh">
+                <div class="kwh-seg-cons" style="width:${consW.toFixed(1)}%"></div>
+                <div class="kwh-seg-loss" style="width:${lossW.toFixed(1)}%"></div>
+                <div class="kwh-seg-theft" style="width:${theftW.toFixed(1)}%"></div>
+              </div>
+            </td>
+            <td title="${_escDossierHtml(c.primary_reason)}">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="mono" style="font-size:11.5px;font-weight:800;color:${color};">${c.risk_score.toFixed(0)}%</span>
+                <span class="micro-chip ${isAlert ? 'danger' : 'ok'}">${_escDossierHtml(rTag)}</span>
+              </div>
+              <div class="risk-heat-track"><div class="risk-heat-fill" style="width:${Math.min(100, c.risk_score).toFixed(0)}%;background:${color};"></div></div>
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button type="button" class="btn-sm ${isAlert ? 'active' : ''}" onclick="event.stopPropagation();selectConsumerProfile('${_escDossierHtml(c.consumer_code)}', true)">
+                📩 Notice
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderConsumerCards(rows) {
+      const wrap = document.getElementById('directoryCardsContainer');
+      if (!wrap) return;
+      if (!rows.length) {
+        wrap.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:34px;color:var(--text-dim)">No consumers match filter.</div>`;
+        return;
+      }
+      wrap.innerHTML = rows.map(c => {
+        const isSel = selectedCode === c.consumer_code;
+        const isAlert = c.alert_state === 'Alert';
+        const sup = Math.max(c.supplied_kwh, 0.01);
+        const consW = Math.min(100, (c.consumed_kwh / sup) * 100);
+        const theftW = Math.max(0, Math.min(100 - consW, (c.theft_kwh / sup) * 100));
+        const color = isAlert ? (BAND_COLOR[c.risk_band] || 'var(--red)') : 'var(--green)';
+        return `
+          <div class="consumer-vcard ${isSel ? 'selected' : ''}" onclick="selectConsumerProfile('${_escDossierHtml(c.consumer_code)}', false)">
+            <div class="vc-top">
+              <div style="min-width:0;">
+                <div class="vc-title">${_escDossierHtml(c.name)}</div>
+                <div class="mono" style="font-size:9.5px;color:var(--text-muted);">${_escDossierHtml(shortZone(c))} · ${_escDossierHtml(c.supply_node_code)} · ${_escDossierHtml(c.transformer_id)}</div>
+              </div>
+              ${buildMiniGaugeSvg(c.risk_score, color, 42)}
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px;margin-bottom:3px;">
+                <span><b style="color:var(--blue)">${c.supplied_kwh.toFixed(0)}</b> / <b style="color:var(--green)">${c.consumed_kwh.toFixed(0)}</b></span>
+                <b style="color:${c.theft_kwh > 0 ? 'var(--red)' : 'var(--green)'}">${c.theft_kwh > 0 ? `-${c.theft_kwh.toFixed(0)} kWh` : '0 loss'}</b>
+              </div>
+              <div class="kwh-mini-bar" style="width:100%;">
+                <div class="kwh-seg-cons" style="width:${consW.toFixed(1)}%"></div>
+                <div class="kwh-seg-theft" style="width:${theftW.toFixed(1)}%"></div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                ${isAlert ? dayNightBadgeHtml(c.schedule_key, c.schedule_key === 'day' ? 'Day' : c.schedule_key === 'night' ? 'Night' : '24×7') : `<span class="micro-chip ok" title="${_escDossierHtml(c.primary_reason)}">${_escDossierHtml(shortReasonTag(c))}</span>`}
+              </div>
+              <button type="button" class="btn-sm ${isAlert ? 'active' : ''}" onclick="event.stopPropagation();selectConsumerProfile('${_escDossierHtml(c.consumer_code)}', true)">📩 Notice</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function setInspectorTab(tab) {
+      activeInspectorTab = tab;
+      ['overview', 'monthly', 'notice'].forEach(t => {
+        document.getElementById(`it-${t}`)?.classList.toggle('active', t === tab);
+        document.getElementById(`pane-${t}`)?.classList.toggle('active', t === tab);
+      });
+    }
+
+    function showSignalDetail(idx) {
+      const c = allConsumers.find(x => x.consumer_code === selectedCode);
+      if (!c) return;
+      const tags = signalTagChips(c);
+      const item = tags[idx];
+      if (!item) return;
+      document.querySelectorAll('.sig-pill[data-sig-idx]').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.sigIdx) === idx);
+      });
+      const callout = document.getElementById('sigDetailCallout');
+      if (callout) callout.textContent = item.detail;
+    }
+
+    function selectClausePill(key, isFromAi = false) {
+      const opt = CLAUSE_OPTIONS.find(o => o.key === key) || CLAUSE_OPTIONS[0];
+      const sel = document.getElementById('noticeClause');
+      if (sel) sel.value = opt.full;
+      document.querySelectorAll('.clause-pill-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.clause === key);
+      });
+      if (!isFromAi) {
+        const banner = document.getElementById('aiPickBanner');
+        const c = allConsumers.find(x => x.consumer_code === selectedCode);
+        const aiKey = c?.ai_recommendation?.clause_key;
+        if (banner && aiKey) {
+          if (key === aiKey) {
+            banner.innerHTML = `<b style="color:var(--accent)">🤖 AI Auto-Selected (${_escDossierHtml(opt.short)}):</b> ${_escDossierHtml(c.ai_recommendation.rationale || '')}`;
+          } else {
+            const aiLabel = (CLAUSE_OPTIONS.find(o => o.key === aiKey) || {}).short || aiKey;
+            banner.innerHTML = `<b style="color:var(--text)">✋ Manual Selection (${_escDossierHtml(opt.short)}):</b> Override of AI pick (${_escDossierHtml(aiLabel)}). Click <b>🤖 AI Auto-Select</b> anytime to re-evaluate.`;
+          }
+        }
+      }
+      // Keep statutory term bullet synchronized with selected section
+      const list = document.getElementById('noticeTermsList');
+      if (list) {
+        const items = list.querySelectorAll('li');
+        if (items.length >= 2) {
+          if (key === 'sec126') {
+            items[1].textContent = 'Statutory Provision (Section 126): Unauthorized excess load or tariff category misuse attracts civil provisional assessment without tampering prosecution.';
+          } else if (key === 'audit') {
+            items[1].textContent = 'Compliance & Meter Audit Provision: No theft penalty applies; routine feeder reconciliation or scheduled meter health calibration only.';
+          } else {
+            items[1].textContent = 'Statutory Provision (Section 135): Unauthorized abstraction or meter bypass attracts provisional energy recovery assessment.';
+          }
+        }
+      }
+    }
+
+    async function aiAutoSelectNotice(code) {
+      const btn = document.getElementById('aiPickClauseBtn');
+      const banner = document.getElementById('aiPickBanner');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Analyzing…';
+      }
+      try {
+        const res = await fetch(`${API}/consumers/${encodeURIComponent(code)}/ai-notice-recommend`, { method: 'POST' });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.detail || `AI Recommend HTTP ${res.status}`);
+        if (selectedCode !== code) return;
+
+        selectClausePill(d.clause_key || 'sec135', true);
+        const area = document.getElementById('noticeReasonInput');
+        if (area && d.recommended_reason) area.value = d.recommended_reason;
+        const noteInp = document.getElementById('noticeCustomNote');
+        if (noteInp && d.recommended_note) noteInp.value = d.recommended_note;
+
+        const list = document.getElementById('noticeTermsList');
+        if (list && Array.isArray(d.legal_terms) && d.legal_terms.length) {
+          list.innerHTML = d.legal_terms.map(t => `<li>${_escDossierHtml(t)}</li>`).join('');
+        }
+        const optShort = (CLAUSE_OPTIONS.find(o => o.key === d.clause_key) || CLAUSE_OPTIONS[0]).short;
+        if (banner) {
+          banner.innerHTML = `<b style="color:var(--accent)">🤖 ${_escDossierHtml(d.source || 'AI')} → ${_escDossierHtml(optShort)}:</b> ${_escDossierHtml(d.rationale || '')}`;
+        }
+        showToast(`🤖 AI chose ${optShort} for ${_escDossierHtml(d.name || 'consumer')}`, 'success');
+      } catch (e) {
+        if (banner) banner.innerHTML = `<span style="color:var(--red);">AI classify unavailable: ${_escDossierHtml(e.message)}</span>`;
+        showToast(e.message || 'AI recommendation failed', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '🤖 AI Auto-Select';
+        }
+      }
+    }
+
+    function toggleNoticeReasonChip(idx) {
+      const c = allConsumers.find(x => x.consumer_code === selectedCode);
+      if (!c) return;
+      const tags = signalTagChips(c);
+      const btn = document.querySelector(`.sig-pill[data-notice-idx="${idx}"]`);
+      if (selectedNoticeReasons.has(idx)) {
+        if (selectedNoticeReasons.size > 1) selectedNoticeReasons.delete(idx);
+      } else {
+        selectedNoticeReasons.add(idx);
+      }
+      if (btn) btn.classList.toggle('active', selectedNoticeReasons.has(idx));
+      const picked = [...selectedNoticeReasons].sort().map(i => tags[i]?.detail).filter(Boolean);
+      const area = document.getElementById('noticeReasonInput');
+      if (area && picked.length) {
+        area.value = picked.map(line => `• ${line}`).join('\n');
+      }
+    }
+
+    function toggleNoticeEditor() {
+      editorExpanded = !editorExpanded;
+      const drawer = document.getElementById('noticeEditorDrawer');
+      const lbl = document.getElementById('editorToggleState');
+      if (drawer) drawer.style.display = editorExpanded ? 'flex' : 'none';
+      if (lbl) lbl.textContent = editorExpanded ? '▲ Hide' : '▼ Customize';
+    }
+
+    function showVerdictRule(idx) {
+      const c = allConsumers.find(x => x.consumer_code === selectedCode);
+      if (!c) return;
+      const v = getConsumerVerdict(c);
+      const item = v.why[idx];
+      if (!item) return;
+      document.querySelectorAll('.check-pill[data-rule-idx]').forEach(el => {
+        el.classList.toggle('selected', Number(el.dataset.ruleIdx) === idx);
+      });
+      const out = document.getElementById('verdictRuleDetail');
+      if (out) out.textContent = `${item.criterion} (${item.status}): ${item.explanation}`;
+    }
+
+    function toggleTermsDrawer() {
+      termsExpanded = !termsExpanded;
+      const list = document.getElementById('noticeTermsList');
+      const lbl = document.getElementById('termsToggleLbl');
+      if (list) list.style.display = termsExpanded ? 'flex' : 'none';
+      if (lbl) lbl.textContent = termsExpanded ? '▲ Hide' : '▼ Show Terms';
+    }
+
+    function selectHighestOffender() {
+      const top = summaryData.highest_theft_consumer || allConsumers[0];
+      if (top) selectConsumerProfile(top.consumer_code, true);
+    }
+
+    function selectConsumerProfile(code, focusForm = false) {
+      selectedCode = code;
+      const c = allConsumers.find(x => x.consumer_code === code);
+      if (!c) return;
+
+      if (focusForm) activeInspectorTab = 'notice';
+      applyFiltersHighlightOnly();
+
+      const isAlert = c.alert_state === 'Alert';
+      const color = isAlert ? (BAND_COLOR[c.risk_band] || 'var(--red)') : 'var(--green)';
+      const sup = Math.max(c.supplied_kwh, 0.01);
+      const consW = Math.min(100, (c.consumed_kwh / sup) * 100);
+      const lossW = Math.min(100 - consW, (c.technical_loss_kwh / sup) * 100);
+      const theftW = Math.max(0, Math.min(100 - consW - lossW, (c.theft_kwh / sup) * 100));
+
+      const signals = signalTagChips(c);
+      selectedNoticeReasons = new Set(signals.map((_, i) => i));
+      const verdict = getConsumerVerdict(c);
+      const aiRec = c.ai_recommendation || {};
+      const defaultClauseKey = aiRec.clause_key || (verdict.isThief ? 'sec135' : 'audit');
+      const defaultClauseOpt = CLAUSE_OPTIONS.find(o => o.key === defaultClauseKey) || CLAUSE_OPTIONS[0];
+      const defaultClauseFull = aiRec.clause_full || defaultClauseOpt.full;
+      const defaultReason = aiRec.recommended_reason || c.reasons.map(r => `• ${r}`).join('\n');
+      const defaultNote = aiRec.recommended_note || '';
+      const defaultRationale = aiRec.rationale || `AI selected ${defaultClauseOpt.short} based on telemetry signals.`;
+
+      const box = document.getElementById('composerContent');
+      box.innerHTML = `
+        <div class="ins-identity">
+          <div style="min-width:0;">
+            <div style="font-family:'Space Grotesk',sans-serif;font-size:16.5px;font-weight:800;line-height:1.2;">${_escDossierHtml(c.name)}</div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+              <button type="button" class="copy-id-btn" onclick="copyQuickText('${_escDossierHtml(c.consumer_code)}','ID')" title="Copy full Consumer ID">
+                ${_escDossierHtml(c.consumer_code.slice(0, 10))} ⧉
+              </button>
+              <a class="copy-id-btn" href="consumer.html?code=${encodeURIComponent(c.consumer_code)}" title="Risk Heatmap">🎯 Heatmap</a>
+            </div>
+          </div>
+          <span class="state-pill ${isAlert ? 'alert' : 'normal'}">${isAlert ? `⚠ ${_escDossierHtml(c.risk_band)}` : '✓ Normal'}</span>
+        </div>
+
+        <div class="ins-tabs">
+          <button type="button" class="ins-tab ${activeInspectorTab === 'overview' ? 'active' : ''}" id="it-overview" onclick="setInspectorTab('overview')">👤 Overview</button>
+          <button type="button" class="ins-tab ${activeInspectorTab === 'monthly' ? 'active' : ''}" id="it-monthly" onclick="setInspectorTab('monthly')">📅 Monthly</button>
+          <button type="button" class="ins-tab ${activeInspectorTab === 'notice' ? 'active' : ''}" id="it-notice" onclick="setInspectorTab('notice')">📩 Notice</button>
+        </div>
+
+        <!-- TAB 1: OVERVIEW -->
+        <div class="ins-pane ${activeInspectorTab === 'overview' ? 'active' : ''}" id="pane-overview">
+          <div class="visual-hero-box">
+            ${buildMiniGaugeSvg(c.risk_score, color, 56)}
+            <div style="flex:1;min-width:0;">
+              <div class="sc-kpis">
+                <div class="sc-cell"><div class="sc-num" style="color:var(--blue)">${c.supplied_kwh.toFixed(0)}</div><div class="sc-lbl">Sup kWh</div></div>
+                <div class="sc-cell"><div class="sc-num" style="color:var(--green)">${c.consumed_kwh.toFixed(0)}</div><div class="sc-lbl">Con kWh</div></div>
+                <div class="sc-cell"><div class="sc-num" style="color:${color}">-${c.theft_kwh.toFixed(1)}</div><div class="sc-lbl">Theft ${c.theft_pct.toFixed(0)}%</div></div>
+              </div>
+              <div class="kwh-mini-bar" style="width:100%;height:6px;margin-top:6px;">
+                <div class="kwh-seg-cons" style="width:${consW.toFixed(1)}%"></div>
+                <div class="kwh-seg-loss" style="width:${lossW.toFixed(1)}%"></div>
+                <div class="kwh-seg-theft" style="width:${theftW.toFixed(1)}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-kv">
+            <div class="profile-box" title="${_escDossierHtml(c.address)}">
+              <div class="pk-lbl">📍 Address</div>
+              <div class="pk-val">${_escDossierHtml(cleanAddress(c))}</div>
+            </div>
+            <div class="profile-box" style="cursor:pointer;" onclick="copyQuickText('${_escDossierHtml(c.location_coords)}','GPS')" title="Click to copy GPS coordinates">
+              <div class="pk-lbl">🛰 GPS Location</div>
+              <div class="pk-val mono">${_escDossierHtml(c.location_coords)}</div>
+            </div>
+            <div class="profile-box">
+              <div class="pk-lbl">⚡ Substation</div>
+              <div class="pk-val">${_escDossierHtml(c.supply_node_name)} (${_escDossierHtml(c.supply_node_code)})</div>
+            </div>
+            <div class="profile-box">
+              <div class="pk-lbl">🔌 Transformer</div>
+              <div class="pk-val mono">${_escDossierHtml(c.transformer_id)} · ${c.contracted_load_kw} kW</div>
+            </div>
+          </div>
+
+          ${buildDayNightScheduleCard(c)}
+
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-bottom:5px;">Signals (tap to inspect)</div>
+            <div class="chip-wrap">
+              ${signals.map((sg, i) => `<button type="button" class="sig-pill ${i === 0 ? 'active' : ''}" data-sig-idx="${i}" onclick="showSignalDetail(${i})">${_escDossierHtml(sg.tag)}</button>`).join('')}
+            </div>
+            <div class="sig-detail-callout" id="sigDetailCallout" style="margin-top:6px;">${_escDossierHtml(signals[0].detail)}</div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:2px;">
+            <button type="button" class="btn-primary ${isAlert ? 'btn-seal-urgent' : ''}" style="flex:1;justify-content:center;" onclick="setInspectorTab('notice')">📩 Send Notice →</button>
+            <button type="button" class="btn-outline" style="justify-content:center;" onclick="setInspectorTab('monthly')">📅 Monthly</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: MONTHLY -->
+        <div class="ins-pane ${activeInspectorTab === 'monthly' ? 'active' : ''}" id="pane-monthly">
+          <div class="supply-compare-card" id="consumerMonthlyBox">
+            <div style="font-size:11px;color:var(--text-dim);"><span class="spinner"></span> Loading monthly…</div>
+          </div>
+        </div>
+
+        <!-- TAB 3: INTERACTIVE NOTICE COMPOSER -->
+        <div class="ins-pane ${activeInspectorTab === 'notice' ? 'active' : ''}" id="pane-notice">
+          <div class="verdict-banner ${verdict.isThief ? 'is-thief' : 'not-thief'}">
+            <div class="verdict-head">
+              <span style="color:${verdict.isThief ? 'var(--red)' : 'var(--green)'};">${verdict.isThief ? '🚨 CLASSIFIED AS THIEF' : '✅ NOT A THIEF (COMPLIANT)'}</span>
+              <span class="state-pill ${verdict.isThief ? 'alert' : 'normal'}">${_escDossierHtml(c.risk_band)} · ${c.risk_score.toFixed(0)}%</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);line-height:1.35;">${_escDossierHtml(verdict.verdictSummary)}</div>
+            <div class="check-matrix">
+              ${verdict.why.map((w, i) => `
+                <button type="button" class="check-pill ${w.passed ? 'pass' : 'fail'} ${i === 0 ? 'selected' : ''}" data-rule-idx="${i}" onclick="showVerdictRule(${i})">
+                  <span>${w.passed ? '✓' : '✕'}</span>
+                  <span>${_escDossierHtml(w.criterion.split(' ')[0])}</span>
+                </button>`).join('')}
+            </div>
+            <div id="verdictRuleDetail" style="font-size:10.5px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:6px 8px;line-height:1.35;">
+              ${_escDossierHtml(verdict.why[0].criterion)} (${_escDossierHtml(verdict.why[0].status)}): ${_escDossierHtml(verdict.why[0].explanation)}
+            </div>
+          </div>
+
+          <div class="terms-card">
+            <div class="terms-head" onclick="toggleTermsDrawer()">
+              <span>⚖️ Notice Terms (${verdict.isThief ? 'Why Thief & Liability' : 'Why Not Thief & Clearance'})</span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                <a href="/api/terms/pdf" target="_blank" rel="noopener" class="copy-id-btn" onclick="event.stopPropagation();" style="text-decoration:none;" title="Open Electricity Parameters &amp; Legal Terms PDF">📄 PDF</a>
+                <a href="/api/terms/docx" download class="copy-id-btn" onclick="event.stopPropagation();" style="text-decoration:none;" title="Download Word (.docx) Terms &amp; Parameters">📝 Word</a>
+                <span id="termsToggleLbl">${termsExpanded ? '▲ Hide' : '▼ Show Terms'}</span>
+              </span>
+            </div>
+            <ol class="terms-list" id="noticeTermsList" style="display:${termsExpanded ? 'flex' : 'none'};">
+              ${verdict.terms.map(t => `<li>${_escDossierHtml(t)}</li>`).join('')}
+            </ol>
+          </div>
+
+          <form id="sendNoticeForm" onsubmit="event.preventDefault();submitTheftNotice('${_escDossierHtml(c.consumer_code)}')" style="display:flex;flex-direction:column;gap:9px;">
+            <div>
+              <div class="ai-clause-head">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Notice Classification Clause</div>
+                <button type="button" class="ai-auto-btn" id="aiPickClauseBtn" onclick="aiAutoSelectNotice('${_escDossierHtml(c.consumer_code)}')" title="Run Groq AI + ML telemetry classifier to choose exact section &amp; reason">🤖 AI Auto-Select</button>
+              </div>
+              <div class="clause-pills">
+                ${CLAUSE_OPTIONS.map(o => `<button type="button" class="clause-pill-btn ${o.key === defaultClauseKey ? 'active' : ''}" data-clause="${o.key}" onclick="selectClausePill('${o.key}')">${o.short}</button>`).join('')}
+              </div>
+              <div class="ai-pick-banner" id="aiPickBanner">
+                <b style="color:var(--accent)">🤖 AI Auto-Selected (${_escDossierHtml(defaultClauseOpt.short)}):</b> ${_escDossierHtml(defaultRationale)}
+              </div>
+              <select id="noticeClause" class="dir-input" style="display:none;">
+                ${CLAUSE_OPTIONS.map(o => `<option value="${_escDossierHtml(o.full)}"${o.full === defaultClauseFull ? ' selected' : ''}>${_escDossierHtml(o.full)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:5px;">Signals Included in Notice (tap to toggle)</div>
+              <div class="chip-wrap">
+                ${signals.map((sg, i) => `<button type="button" class="sig-pill active" data-notice-idx="${i}" onclick="toggleNoticeReasonChip(${i})">${_escDossierHtml(sg.tag)}</button>`).join('')}
+              </div>
+            </div>
+
+            <button type="button" class="editor-toggle-btn" onclick="toggleNoticeEditor()">
+              <span>✏️ Edit Contact &amp; Custom Note</span>
+              <span id="editorToggleState">${editorExpanded ? '▲ Hide' : '▼ Customize'}</span>
+            </button>
+
+            <div id="noticeEditorDrawer" style="display:${editorExpanded ? 'flex' : 'none'};flex-direction:column;gap:8px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="notice-form-field">
+                  <label for="noticeContact">Recipient</label>
+                  <input type="text" id="noticeContact" class="dir-input" value="${_escDossierHtml(c.consumer_code.slice(0, 8).toLowerCase())}@consumer-grid.local" />
+                </div>
+                <div class="notice-form-field">
+                  <label for="noticeInspector">Officer</label>
+                  <input type="text" id="noticeInspector" class="dir-input" value="Revenue Protection Officer" />
+                </div>
+              </div>
+              <div class="notice-form-field">
+                <label for="noticeReasonInput">Notice Reason Text</label>
+                <textarea id="noticeReasonInput" class="dir-input">${_escDossierHtml(defaultReason)}</textarea>
+              </div>
+              <div class="notice-form-field">
+                <label for="noticeCustomNote">Field Note</label>
+                <input type="text" id="noticeCustomNote" class="dir-input" value="${_escDossierHtml(defaultNote)}" placeholder="Optional inspection instruction" />
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary ${isAlert ? 'btn-seal-urgent' : ''}" id="sendNoticeBtn">
+              ${verdict.isThief ? '📩 Send Official Theft Notice' : '✅ Send Compliance / Clearance Notice'}
+            </button>
+          </form>
+
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-outline" style="flex:1;justify-content:center;font-size:11px;" onclick="previewDraftNotice('${_escDossierHtml(c.consumer_code)}')">🖨️ Preview PDF</button>
+            <button type="button" class="btn-outline" style="flex:1;justify-content:center;font-size:11px;" onclick="mailNoticeDraft('${_escDossierHtml(c.consumer_code)}')">✉️ Email</button>
+          </div>
+
+          <div id="noticeResultBox"></div>
+        </div>
+      `;
+
+      loadConsumerMonthly(code);
+    }
+
+    function applyFiltersHighlightOnly() {
+      const limit = parseInt(document.getElementById('pageLimit')?.value || '50', 10);
+      renderConsumerList(filteredConsumers.slice(0, limit));
+    }
+
+    async function submitTheftNotice(code, customOverride = null) {
+      const btn = document.getElementById('sendNoticeBtn');
+      const resultBox = document.getElementById('noticeResultBox');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Sending…';
+      }
+      try {
+        const payload = customOverride || {
+          clause: document.getElementById('noticeClause')?.value || CLAUSE_OPTIONS[0].full,
+          recipient_contact: document.getElementById('noticeContact')?.value || '',
+          inspector_name: document.getElementById('noticeInspector')?.value || 'Revenue Protection Officer',
+          reason: document.getElementById('noticeReasonInput')?.value || '',
+          custom_note: document.getElementById('noticeCustomNote')?.value || '',
+        };
+        const res = await fetch(`${API}/consumers/${encodeURIComponent(code)}/notice`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || 'Failed to dispatch theft notice');
+        const ntc = d.notice;
+        if (ntc && !sentNotices.some(x => x.notice_id === ntc.notice_id)) {
+          sentNotices.unshift(ntc);
+        }
+        showToast(`📩 Issued ${ntc.notice_id} for ${ntc.consumer_name}`, 'success');
+        if (resultBox && selectedCode === code) {
+          resultBox.innerHTML = `
+            <div class="evidence-result">
+              <div class="ev-field-label">Issued (${_escDossierHtml(ntc.status)})</div>
+              <div style="font-weight:800;font-size:12.5px;margin-bottom:6px;">${_escDossierHtml(ntc.notice_id)} · ${_escDossierHtml(ntc.consumer_name)}</div>
+              <button type="button" class="btn-sm active" onclick="openPrintableNoticeById('${_escDossierHtml(ntc.notice_id)}')">🖨️ Open Notice PDF</button>
+            </div>`;
+        }
+        await loadConsumersDirectory(true);
+      } catch (e) {
+        if (resultBox) resultBox.innerHTML = `<div class="error-msg">${_escDossierHtml(e.message)}</div>`;
+        showToast(e.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          const cur = allConsumers.find(x => x.consumer_code === selectedCode);
+          btn.innerHTML = (!cur || cur.alert_state === 'Alert') ? '📩 Send Official Theft Notice' : '✅ Send Compliance / Clearance Notice';
+        }
+      }
+    }
+
+    async function quickSendTopNotice(code) {
+      selectConsumerProfile(code, true);
+      await submitTheftNotice(code);
+    }
+
+    function previewDraftNotice(code) {
+      const c = allConsumers.find(x => x.consumer_code === code);
+      if (!c) return;
+      const v = getConsumerVerdict(c);
+      const reasonVal = document.getElementById('noticeReasonInput')?.value || c.primary_reason;
+      openPrintableNotice({
+        notice_id: `DRAFT-${c.consumer_code.slice(0, 8)}`,
+        status: 'DRAFT PREVIEW',
+        consumer_name: c.name,
+        consumer_code: c.consumer_code,
+        address: c.address,
+        location_coords: c.location_coords,
+        supply_node_name: c.supply_node_name,
+        supply_node_code: c.supply_node_code,
+        transformer_id: c.transformer_id,
+        supplied_kwh: c.supplied_kwh,
+        consumed_kwh: c.consumed_kwh,
+        theft_kwh: c.theft_kwh,
+        theft_pct: c.theft_pct,
+        risk_score: c.risk_score,
+        risk_band: c.risk_band,
+        theft_schedule: c.theft_schedule,
+        schedule_key: c.schedule_key,
+        day_score: c.day_score,
+        night_score: c.night_score,
+        recommended_raid_window: c.recommended_raid_window,
+        is_thief: v.isThief,
+        verdict_title: v.verdictTitle,
+        verdict_summary: v.verdictSummary,
+        why_thief_or_not: v.why,
+        legal_terms: v.terms,
+        clause: document.getElementById('noticeClause')?.value || CLAUSE_OPTIONS[0].full,
+        inspector_name: document.getElementById('noticeInspector')?.value || 'Revenue Protection Officer',
+        recipient_contact: document.getElementById('noticeContact')?.value || '',
+        primary_reason: reasonVal,
+        reasons: c.reasons,
+        monthly: (monthlyByCode[code] && Array.isArray(monthlyByCode[code].months)) ? monthlyByCode[code].months : [],
+        custom_note: document.getElementById('noticeCustomNote')?.value || '',
+      });
+    }
+
+    function mailNoticeDraft(code) {
+      const c = allConsumers.find(x => x.consumer_code === code);
+      if (!c) return;
+      const email = document.getElementById('noticeContact')?.value || '';
+      const clause = document.getElementById('noticeClause')?.value || CLAUSE_OPTIONS[0].full;
+      const reasons = document.getElementById('noticeReasonInput')?.value || c.reasons.join('\n- ');
+      const subject = `[URGENT] Electricity Theft Detection Notice — ${c.name} (${c.consumer_code.slice(0, 12)})`;
+      const body = `Notice Clause: ${clause}\nConsumer: ${c.name} (${c.consumer_code})\nAddress: ${c.address}\nLocation: ${c.location_coords}\nSupplied: ${c.supplied_kwh.toFixed(1)} kWh | Consumed: ${c.consumed_kwh.toFixed(1)} kWh | Theft: ${c.theft_kwh.toFixed(1)} kWh (${c.theft_pct.toFixed(1)}%)\nML Risk: ${c.risk_score.toFixed(1)}% (${c.risk_band})\n\nReasons:\n${reasons}`;
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    async function openPrintableNoticeById(noticeId) {
+      const ntc = sentNotices.find(n => n.notice_id === noticeId);
+      if (!ntc) return;
+      const w = window.open('', '_blank', 'width=920,height=960');
+      if (!w) {
+        showToast('Please allow pop-ups to open the Printable Notice', 'warn');
+        return;
+      }
+      let monthly = (monthlyByCode[ntc.consumer_code] && Array.isArray(monthlyByCode[ntc.consumer_code].months))
+        ? monthlyByCode[ntc.consumer_code].months
+        : null;
+      if (!monthly && ntc.consumer_code) {
+        w.document.write('<html><body style="font-family:sans-serif;padding:40px;color:#334155;">Loading Notice &amp; Consumer Usage Graph…</body></html>');
+        try {
+          const mr = await fetch(`${API}/consumers/${encodeURIComponent(ntc.consumer_code)}/monthly`);
+          if (mr.ok) {
+            const md = await mr.json();
+            monthlyByCode[ntc.consumer_code] = md;
+            monthly = md.months || [];
+          }
+        } catch (e) {}
+      }
+      openPrintableNotice({ ...ntc, monthly: monthly || [], targetWindow: w });
+    }
+
+    function renderSentNotices() {
+      const wrap = document.getElementById('sentNoticesContainer');
+      const lbl = document.getElementById('visibleCountLbl');
+      if (activeTab === 'notices' && lbl) {
+        lbl.textContent = `${sentNotices.length} issued`;
+      }
+      if (!wrap) return;
+      if (!sentNotices.length) {
+        wrap.innerHTML = `<div style="text-align:center;padding:38px;color:var(--text-dim);">No notices dispatched yet. Click <b>Notice</b> on any consumer to issue one.</div>`;
+        return;
+      }
+      wrap.innerHTML = `<div style="display:flex;flex-direction:column;gap:9px;">` + sentNotices.map(n => {
+        const isThief = n.is_thief !== undefined ? Boolean(n.is_thief) : (Number(n.theft_kwh || 0) > 0.5 || (n.risk_band && n.risk_band !== 'Normal'));
+        const termLead = (n.legal_terms && n.legal_terms[0]) || n.verdict_summary || n.primary_reason || '';
+        return `
+        <div class="notice-sent-card" style="border-left-color:${isThief ? 'var(--red)' : 'var(--green)'};">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <span class="mono" style="font-weight:800;font-size:12px;color:var(--accent);">${_escDossierHtml(n.notice_id)}</span>
+              <span class="state-pill ${isThief ? 'alert' : 'normal'}">${isThief ? '🚨 THIEF RISK' : '✅ NOT A THIEF'}</span>
+              <strong>${_escDossierHtml(n.consumer_name)}</strong>
+            </div>
+            <span class="mono" style="font-size:10px;color:var(--text-muted);">${_escDossierHtml((n.sent_at || '').replace('T', ' ').slice(0, 16))}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);line-height:1.38;">${_escDossierHtml(termLead)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10.5px;">
+              <span>Sup <b style="color:var(--blue)">${Number(n.supplied_kwh || 0).toFixed(0)}</b></span>
+              <span>Con <b style="color:var(--green)">${Number(n.consumed_kwh || 0).toFixed(0)}</b></span>
+              <span>Theft <b style="color:${isThief ? 'var(--red)' : 'var(--green)'}">${isThief ? `-${Number(n.theft_kwh || 0).toFixed(1)} kWh` : '0 kWh'}</b></span>
+              <span>Risk <b style="color:${isThief ? 'var(--red)' : 'var(--green)'}">${Number(n.risk_score || 0).toFixed(0)}%</b></span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn-sm active" onclick="openPrintableNoticeById('${_escDossierHtml(n.notice_id)}')">🖨️ PDF</button>
+              <button type="button" class="btn-sm" onclick="selectConsumerProfile('${_escDossierHtml(n.consumer_code)}', false)">👤 Profile</button>
+            </div>
+          </div>
+        </div>
+      `;
+      }).join('') + `</div>`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const schedParam = new URLSearchParams(location.search).get('schedule');
+      if (schedParam) {
+        const sel = document.getElementById('scheduleFilter');
+        if (sel && ['day', 'night', 'continuous', 'compliant'].includes(schedParam)) {
+          sel.value = schedParam;
+        }
+      }
+      loadConsumersDirectory(false);
+      startCountdown(() => loadConsumersDirectory(true));
+    });
+  </script>
+</body>
+
+</html>

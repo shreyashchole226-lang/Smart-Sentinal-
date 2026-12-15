@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<link rel="icon" type="image/png" href="brand-logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="SmartGrid Sentinel — AI-Powered Electricity Theft Detection Platform combining ML Ensemble, Transmission Tract Balance, Satellite VIIRS Radiance, and Blockchain Forensics."/>
+<title>SmartGrid Sentinel — AI Electricity Theft Detection Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"/>
+<script>document.documentElement.setAttribute('data-theme',localStorage.getItem('sgs-theme')||'dark');document.documentElement.setAttribute('data-palette',localStorage.getItem('sgs-palette')||'aurora-emerald');</script>
+<style>
+/* Scrollable full-bleed layout override over shared.css viewport lock */
+html, body { height: auto !important; min-height: 100%; overflow: auto !important; display: block !important; scroll-behavior: smooth; }
+
+/* ─── Minimal Glass Sticky Navigation ────────────────────────────── */
+.lp-nav {
+  position: sticky; top: 0; z-index: 200;
+  background: var(--nav-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 64px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+[data-theme="light"] .lp-nav {
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 2px 12px rgba(15,23,42,.05);
+}
+.lp-brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+.lp-brand-title { font-family: 'Space Grotesk', sans-serif; font-weight: 800; font-size: 14.5px; letter-spacing: .04em; color: var(--text); }
+.lp-brand-sub { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-dim); letter-spacing: .09em; margin-top: 1px; }
+.lp-links { display: flex; align-items: center; gap: 18px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+.lp-links a:hover { color: var(--accent); }
+@media(max-width:960px){ .lp-links { display: none; } }
+.lp-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.lp-container { width: 100%; max-width: 1760px; margin: 0 auto; padding: 28px clamp(18px, 2.6vw, 44px) 60px; }
+@media(max-width:680px){ .lp-container { padding: 20px 16px 48px; } .lp-nav { padding: 0 16px; } .lp-brand-sub, .lp-actions .api-status { display: none; } }
+
+/* ─── Hero Stage ─────────────────────────────────────────────────── */
+.lp-hero {
+  position: relative; overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--hero-grad);
+  padding: clamp(28px, 3.2vw, 52px);
+  display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(24px, 3vw, 48px); align-items: center;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-xl);
+}
+.lp-hero::before {
+  content: ''; position: absolute; -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 74%);
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 74%);
+  inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 18% 22%, var(--blue-glow), transparent 52%),
+              radial-gradient(circle at 82% 76%, var(--yellow-bg), transparent 50%);
+  opacity: .55;
+}
+[data-theme="light"] .lp-hero {
+  background: linear-gradient(145deg, #ffffff 0%, var(--surface-2) 100%);
+  border-color: var(--border);
+}
+[data-theme="light"] .lp-hero::before { opacity: .4; }
+@media(max-width:980px){ .lp-hero { grid-template-columns: 1fr; padding: 28px 22px; gap: 28px; } }
+
+.lp-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border-2);
+  color: var(--text-muted); font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.lp-pill-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 8px var(--green); animation: livePulse 2s ease-in-out infinite;
+}
+.lp-hero h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(30px, 3.8vw, 48px);
+  font-weight: 800; line-height: 1.08; letter-spacing: -.035em;
+  margin-bottom: 16px; color: var(--text);
+}
+.lp-hero-grad {
+  display: inline-block;
+  background: linear-gradient(125deg, var(--yellow) 0%, var(--blue) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.lp-hero-desc {
+  font-size: 15.5px; color: var(--text-muted); line-height: 1.65;
+  max-width: 500px; margin-bottom: 26px; font-weight: 400;
+}
+.lp-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 26px; }
+.lp-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 19px; border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase; cursor: pointer;
+  transition: transform .18s cubic-bezier(.22,1,.36,1), box-shadow .18s ease, border-color .18s ease, background .18s ease;
+  border: 1px solid transparent;
+}
+.lp-btn:hover { transform: translateY(-2px); }
+.lp-btn-primary {
+  background: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 6px 20px var(--blue-glow);
+}
+[data-theme="light"] .lp-btn-primary {
+  background: var(--accent-2); color: #ffffff;
+}
+.lp-btn-ghost {
+  background: var(--surface-2); color: var(--text); border-color: var(--border-2);
+}
+.lp-btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-3); }
+
+/* Subtle architectural proof strip beneath hero CTA */
+.lp-hero-proof {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+  padding-top: 18px; border-top: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--text-dim);
+}
+.lp-proof-item { display: inline-flex; align-items: center; gap: 7px; }
+.lp-proof-item strong { color: var(--text); font-weight: 700; }
+.lp-proof-sep { width: 1px; height: 12px; background: var(--border-2); }
+@media(max-width:580px){ .lp-proof-sep { display: none; } }
+
+/* ─── Interactive Live Radar Card ────────────────────────────────── */
+.lp-radar-card {
+  position: relative; z-index: 1;
+  background: var(--surface); border: 1px solid var(--border-2);
+  border-radius: 14px; padding: 16px;
+  box-shadow: var(--shadow-lg);
+  will-change: transform; transform-style: preserve-3d;
+  transition: transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease, border-color .2s ease;
+}
+.lp-radar-card:hover { border-color: var(--border-hi); }
+.lp-radar-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+  color: var(--text-muted); margin-bottom: 12px; letter-spacing: .05em;
+}
+.lp-radar-filters { display: inline-flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 7px; border: 1px solid var(--border); }
+.lp-rf-btn {
+  border: none; background: transparent; color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700;
+  padding: 3px 8px; border-radius: 5px; cursor: pointer; transition: all .15s ease;
+}
+.lp-rf-btn:hover { color: var(--text); }
+.lp-rf-btn.active { background: var(--accent); color: var(--accent-ink); }
+[data-theme="light"] .lp-rf-btn.active { background: var(--accent-2); color: #ffffff; }
+
+.lp-radar-canvas {
+  position: relative; height: 316px; border-radius: 10px; overflow: hidden;
+  background: var(--radar-grad);
+  border: 1px solid var(--border);
+  background-image:
+    linear-gradient(rgba(152,135,143,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(152,135,143,.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+[data-theme="light"] .lp-radar-canvas {
+  background-image:
+    linear-gradient(rgba(73,78,107,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(73,78,107,.08) 1px, transparent 1px);
+}
+.radar-sweep {
+  position: absolute; top: 50%; left: 50%;
+  width: 340px; height: 340px; margin: -170px 0 0 -170px;
+  border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, var(--blue-glow) 0deg, transparent 58deg, transparent 360deg);
+  opacity: .28;
+  animation: radarSpin 7s linear infinite;
+}
+@keyframes radarSpin { to { transform: rotate(360deg); } }
+.radar-ring {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  border-radius: 50%; border: 1px dashed rgba(152,135,143,.24); pointer-events: none;
+}
+.mini-dot {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  transform: translate(-50%,-50%); cursor: pointer;
+  transition: transform .16s ease, opacity .2s ease;
+}
+.mini-dot.dimmed, .mini-node.dimmed { opacity: .12 !important; pointer-events: none; }
+.mini-dot:hover { transform: translate(-50%,-50%) scale(1.9); z-index: 10; }
+.mini-dot.crit { width: 9px; height: 9px; box-shadow: 0 0 10px var(--red); animation: livePulse 1.4s infinite; }
+.mini-node {
+  position: absolute; width: 13px; height: 13px; transform: translate(-50%,-50%) rotate(45deg);
+  background: var(--cyan); border: 2px solid #fff; box-shadow: 0 0 10px var(--cyan-glow);
+  cursor: pointer; z-index: 5; transition: transform .16s ease, opacity .2s ease;
+}
+.mini-node:hover { transform: translate(-50%,-50%) rotate(45deg) scale(1.25); }
+.lp-radar-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 12px; font-size: 11px; color: var(--text-muted);
+}
+
+/* ─── Live Threat Ticker ─────────────────────────────────────────── */
+.lp-ticker {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 16px; margin-bottom: 24px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; box-shadow: var(--shadow);
+}
+.lp-ticker-badge {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 800;
+  color: var(--red); background: var(--red-bg); border: 1px solid rgba(224,60,84,.28);
+  padding: 3px 9px; border-radius: 5px; letter-spacing: .07em;
+}
+.lp-ticker-track {
+  display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted);
+  white-space: nowrap;
+}
+.lp-ticker-track::-webkit-scrollbar { display: none; }
+.lp-ticker-item { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); transition: color .15s; }
+.lp-ticker-item:hover { color: var(--accent); }
+
+/* ─── Interactive KPI Strip ──────────────────────────────────────── */
+.lp-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  margin-bottom: 52px;
+}
+@media(max-width:780px){ .lp-stats { grid-template-columns: repeat(2, 1fr); } }
+.lp-stat-link {
+  display: block; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.lp-stat-link:hover { transform: translateY(-2px); border-color: var(--border-hi); }
+
+/* ─── Interactive Signal Fusion Showcase (Replaces Pill Band) ─────── */
+.lp-fusion-sec {
+  margin: 0 0 54px;
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(24px, 3vw, 44px); align-items: center;
+  opacity: 0; transform: translateY(20px);
+  transition: opacity .55s cubic-bezier(.22,1,.36,1), transform .6s cubic-bezier(.22,1,.36,1), border-color .2s ease;
+}
+.lp-fusion-sec.revealed { opacity: 1; transform: translateY(0); }
+@media(max-width:960px){ .lp-fusion-sec { grid-template-columns: 1fr; } }
+.lp-fusion-kicker {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+  margin-bottom: 10px;
+}
+.lp-fusion-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 800; line-height: 1.15; letter-spacing: -.025em;
+  color: var(--text); margin-bottom: 12px;
+}
+.lp-fusion-accent {
+  background: linear-gradient(125deg, var(--yellow) 0%, var(--blue) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.lp-fusion-sub {
+  font-size: 13.5px; color: var(--text-muted); line-height: 1.65;
+  margin-bottom: 20px; max-width: 560px;
+}
+.lp-scn-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.lp-scn-tab {
+  padding: 8px 14px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: all .18s ease;
+}
+.lp-scn-tab:hover { border-color: var(--accent); color: var(--text); }
+.lp-scn-tab.active {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 4px 14px var(--blue-glow);
+}
+[data-theme="light"] .lp-scn-tab.active { background: var(--accent-2); border-color: var(--accent-2); color: #ffffff; }
+.lp-fusion-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding-top: 14px; border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--text-muted);
+}
+
+.lp-fusion-viz {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.lp-viz-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; color: var(--text-muted);
+}
+.lp-viz-svg { width: 100%; height: 94px; display: block; overflow: visible; }
+.lp-viz-bars { display: flex; flex-direction: column; gap: 10px; }
+.lp-viz-row { display: flex; flex-direction: column; gap: 5px; }
+.lp-viz-row-top {
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text);
+}
+.lp-viz-track { height: 7px; border-radius: 999px; background: var(--surface); overflow: hidden; border: 1px solid var(--border); }
+.lp-viz-fill { height: 100%; border-radius: 999px; transition: width .42s cubic-bezier(.22,1,.36,1), background .25s ease; }
+.lp-viz-verdict {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 12px; border-top: 1px solid var(--border);
+}
+.lp-verdict-num { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 800; line-height: 1; }
+
+/* ─── Reveal Transitions ──────────────────────────────────────────── */
+.lp-stats[data-reveal] .stat,
+#modules[data-reveal] .lp-feat-card,
+#explorer[data-reveal] .layer-tab,
+#calculator[data-reveal] > .panel {
+  opacity: 0;
+  transform: translateY(20px) scale(.98);
+  transition:
+    opacity .48s cubic-bezier(.22,1,.36,1) var(--stagger, 0ms),
+    transform .54s cubic-bezier(.22,1.12,.36,1) var(--stagger, 0ms),
+    border-color .18s ease,
+    box-shadow .22s ease;
+}
+.lp-stats[data-reveal].revealed .stat,
+#modules[data-reveal].revealed .lp-feat-card,
+#explorer[data-reveal].revealed .layer-tab,
+#calculator[data-reveal].revealed > .panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-fusion-sec,
+  .lp-stats[data-reveal] .stat,
+  #modules[data-reveal] .lp-feat-card,
+  #explorer[data-reveal] .layer-tab,
+  #calculator[data-reveal] > .panel {
+    opacity: 1 !important; transform: none !important;
+  }
+  .radar-sweep { animation: none !important; }
+}
+
+/* ─── Section Headers ────────────────────────────────────────────── */
+.lp-sec-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.lp-sec-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--text);
+}
+.lp-sec-sub { font-size: 13.5px; color: var(--text-muted); margin-top: 5px; line-height: 1.55; }
+
+/* ─── 6-Module Showcase Grid ─────────────────────────────────────── */
+.lp-features-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+  margin-bottom: 60px;
+}
+@media(max-width:1050px){ .lp-features-grid { grid-template-columns: repeat(2, 1fr); } }
+@media(max-width:650px){ .lp-features-grid { grid-template-columns: 1fr; } }
+.lp-feat-card {
+  position: relative; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent, var(--accent));
+  border-radius: 12px; padding: 24px;
+  display: flex; flex-direction: column; gap: 14px;
+  transition: transform .2s ease, border-color .18s ease, box-shadow .22s ease;
+  box-shadow: var(--shadow);
+  will-change: transform; transform-style: preserve-3d;
+}
+.lp-feat-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--card-accent, var(--accent));
+  box-shadow: var(--shadow-lg), 0 8px 24px var(--card-glow, var(--blue-glow));
+}
+.lp-feat-head { display: flex; align-items: center; gap: 14px; }
+.lp-feat-card:hover .card-icon-svg { transform: translateY(-2px) scale(1.08); }
+.lp-feat-tag {
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700;
+  color: var(--card-accent, var(--accent)); letter-spacing: .07em; text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+/* ─── Interactive 4-Layer Pipeline Explorer ──────────────────────── */
+.lp-layers-grid {
+  display: grid; grid-template-columns: minmax(300px, 390px) 1fr; gap: 22px;
+  margin-bottom: 60px;
+}
+@media(max-width:900px){ .lp-layers-grid { grid-template-columns: 1fr; } }
+.layer-tab {
+  display: flex; align-items: center; gap: 14px;
+  padding: 15px 16px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  cursor: pointer; transition: all .18s ease; text-align: left; width: 100%;
+  color: var(--text);
+}
+.layer-tab:hover { border-color: var(--border-hi); background: var(--surface-2); transform: translateX(2px); }
+.layer-tab.active {
+  border-color: var(--accent); background: var(--surface-2);
+  box-shadow: 0 4px 18px var(--blue-glow);
+}
+.layer-num {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800;
+  width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: var(--surface-3); color: var(--accent); flex-shrink: 0;
+  transition: all .18s ease;
+}
+.layer-tab.active .layer-num { background: var(--accent); color: var(--accent-ink); }
+[data-theme="light"] .layer-tab.active .layer-num { background: var(--accent-2); color: #ffffff; }
+.layer-detail-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 28px; display: flex; flex-direction: column; gap: 16px;
+  box-shadow: var(--shadow); transition: border-color .2s ease;
+}
+
+/* ─── Quick Risk Calc + Threat Feed ──────────────────────────────── */
+.lp-bottom-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 22px; margin-bottom: 52px; }
+@media(max-width:960px){ .lp-bottom-grid { grid-template-columns: 1fr; } }
+.lp-slider-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.lp-slider-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--text); }
+.lp-slider-top span:last-child { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-weight: 700; }
+input[type="range"].lp-range { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.lp-preset-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+
+/* ─── Minimal Architectural Footer ───────────────────────────────── */
+.lp-footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 0 8px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  font-size: 12px; color: var(--text-dim);
+}
+.lp-footer-brand { display: flex; align-items: center; gap: 10px; }
+.lp-footer-links { display: flex; flex-wrap: wrap; gap: 18px; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+.lp-footer-links a:hover { color: var(--accent); }
+.lp-top-btn {
+  padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-muted); cursor: pointer;
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700;
+  transition: border-color .15s, color .15s;
+}
+.lp-top-btn:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="lp-nav">
+  <div class="lp-brand">
+    <div class="feature-logo-badge" data-logo="brand" style="width:40px;height:40px;border-color:var(--accent);"></div>
+    <div>
+      <div class="lp-brand-title">SMARTGRID SENTINEL</div>
+      <div class="lp-brand-sub">AI · SATELLITE · BLOCKCHAIN DEFENSE</div>
+    </div>
+  </div>
+  <nav class="lp-links">
+    <a href="#modules">Modules</a>
+    <a href="#explorer">Detection</a>
+    <a href="#calculator">Simulator</a>
+    <a href="consumer.html">Heatmap</a>
+    <a href="satellite.html">Satellite</a>
+    <a href="tract.html">Tracts</a>
+  </nav>
+  <div class="lp-actions">
+    <button class="cmd-trigger-btn" onclick="openCommandPalette()" title="Quick Jump (Ctrl+K)"><span>⌘K</span></button>
+    <div class="api-status" style="margin-right:2px">
+      <div class="status-dot" id="apiStatusDot"></div>
+      <span id="apiStatusText">CONNECTING…</span>
+    </div>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle theme"></button>
+    <a href="index.html" class="lp-btn lp-btn-primary" style="padding:8px 14px;font-size:10.5px;">Console →</a>
+  </div>
+</header>
+
+<main class="lp-container">
+
+  <!-- Hero -->
+  <section class="lp-hero" id="heroSection">
+    <div style="position:relative;z-index:1;">
+      <div class="lp-pill"><span class="lp-pill-dot"></span> REAL-TIME GRID TELEMETRY · 1,000 METERS</div>
+      <h1>Detect Electricity Theft <span class="lp-hero-grad">Before Revenue Vanishes.</span></h1>
+      <p class="lp-hero-desc">
+        Fusing a 3-model ML ensemble, feeder line balance, NASA VIIRS night radiance,
+        and SHA-256 blockchain verification into one clean operations console.
+      </p>
+      <div class="lp-cta-row">
+        <a href="consumer.html" class="lp-btn lp-btn-primary">Open Risk Heatmap →</a>
+        <a href="index.html" class="lp-btn lp-btn-ghost">Command Center</a>
+        <a href="simulate.html" class="lp-btn lp-btn-ghost">Simulation Lab</a>
+      </div>
+      <div class="lp-hero-proof">
+        <span class="lp-proof-item"><strong>3 Models</strong> RF · GBM · Autoencoder</span>
+        <span class="lp-proof-sep"></span>
+        <span class="lp-proof-item"><strong>500m VIIRS</strong> Night Radiance</span>
+        <span class="lp-proof-sep"></span>
+        <span class="lp-proof-item"><strong>SHA-256</strong> Immutable Ledger</span>
+      </div>
+    </div>
+
+    <!-- Interactive Live Grid Radar Preview -->
+    <div class="lp-radar-card">
+      <div class="lp-radar-head">
+        <span><span style="color:var(--green)">●</span> LIVE ZONE RADAR <span id="radarSubtext" style="color:var(--text-dim);margin-left:6px;">Loading…</span></span>
+        <div class="lp-radar-filters" role="group" aria-label="Filter radar nodes">
+          <button type="button" class="lp-rf-btn active" onclick="setRadarFilter('all', this)">All</button>
+          <button type="button" class="lp-rf-btn" onclick="setRadarFilter('threats', this)">Threats</button>
+          <button type="button" class="lp-rf-btn" onclick="setRadarFilter('nodes', this)">Substations</button>
+        </div>
+      </div>
+      <div class="lp-radar-canvas" id="miniRadar">
+        <div class="radar-sweep"></div>
+        <div class="radar-ring" style="width:94px;height:94px;"></div>
+        <div class="radar-ring" style="width:176px;height:176px;"></div>
+        <div class="radar-ring" style="width:258px;height:258px;"></div>
+      </div>
+      <div class="lp-radar-foot">
+        <span>◆ Substations &nbsp;·&nbsp; ● Consumers (click to inspect)</span>
+        <a href="consumer.html" style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:700;">Full GIS Map →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Threat Ticker -->
+  <div class="lp-ticker">
+    <div class="lp-ticker-badge"><span class="live-dot" style="background:var(--red)"></span> LIVE ALERTS</div>
+    <div class="lp-ticker-track" id="lpTickerTrack">Loading live grid threat stream…</div>
+  </div>
+
+  <!-- Live KPI Strip -->
+  <section class="lp-stats" data-reveal>
+    <a href="consumer.html" class="stat total lp-stat-link"><div class="stat-num" id="lp-total">—</div><div class="stat-label">Monitored Consumers</div></a>
+    <a href="consumer.html" class="stat critical lp-stat-link"><div class="stat-num" id="lp-critical">—</div><div class="stat-label">Critical + High Risk</div></a>
+    <a href="tract.html" class="stat cases lp-stat-link"><div class="stat-num" id="lp-tracts">—</div><div class="stat-label">Flagged Tracts</div></a>
+    <a href="evidence.html" class="stat chain lp-stat-link"><div class="stat-num" id="lp-blocks">—</div><div class="stat-label">Blockchain Blocks</div></a>
+  </section>
+
+  <!-- Interactive Signal Fusion Showcase -->
+  <section class="lp-fusion-sec" id="fusionShowcase" data-reveal>
+    <div>
+      <div class="lp-fusion-kicker">MULTI-SIGNAL FUSION ENGINE</div>
+      <h2 class="lp-fusion-title">When One Sensor Lies, <span class="lp-fusion-accent">Three Engines Converge.</span></h2>
+      <p class="lp-fusion-sub" id="fus-sub">
+        Click an attack vector below to run real ML ensemble inference via <code>POST /api/simulate</code> combined with feeder energy balance and orbital night radiance math.
+      </p>
+      <div class="lp-scn-tabs" role="tablist" aria-label="Attack vector scenarios">
+        <button type="button" class="lp-scn-tab active" onclick="selectFusionScenario('tamper', this)">⚡ Meter Tamper</button>
+        <button type="button" class="lp-scn-tab" onclick="selectFusionScenario('bypass', this)">🔌 Direct Line Hook</button>
+        <button type="button" class="lp-scn-tab" onclick="selectFusionScenario('night', this)">🌙 Night Tap</button>
+      </div>
+      <div class="lp-fusion-foot">
+        <span id="fus-meta">Deterministic formula + trained RF / GBM / Autoencoder</span>
+        <a id="fus-cta" href="consumer.html" style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent);">Open Console →</a>
+      </div>
+    </div>
+
+    <div class="lp-fusion-viz">
+      <div class="lp-viz-head">
+        <span>LIVE TELEMETRY CONVERGENCE</span>
+        <span id="fus-badge" class="badge badge-Critical">Analyzing…</span>
+      </div>
+
+      <svg class="lp-viz-svg" viewBox="0 0 420 94" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="4" y="6" width="96" height="22" rx="5" fill="var(--surface)" stroke="var(--blue)"/>
+        <text x="52" y="20" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700">ML ENSEMBLE</text>
+        <rect x="4" y="36" width="96" height="22" rx="5" fill="var(--surface)" stroke="var(--orange)"/>
+        <text x="52" y="50" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700">TRACT BALANCE</text>
+        <rect x="4" y="66" width="96" height="22" rx="5" fill="var(--surface)" stroke="var(--purple)"/>
+        <text x="52" y="80" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700">NASA VIIRS</text>
+
+        <path d="M100 17 C175 17 195 47 272 47" stroke="var(--blue)" stroke-width="1.8" class="svg-flow-line"/>
+        <path d="M100 47 L272 47" stroke="var(--orange)" stroke-width="1.8" class="svg-flow-line"/>
+        <path d="M100 77 C175 77 195 47 272 47" stroke="var(--purple)" stroke-width="1.8" class="svg-flow-line"/>
+
+        <rect x="272" y="25" width="144" height="44" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
+        <text x="344" y="44" text-anchor="middle" fill="var(--accent)" font-family="JetBrains Mono,monospace" font-size="9" font-weight="800">FUSION + SHA-256</text>
+        <text x="344" y="59" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono,monospace" font-size="8.5" id="fus-svg-status">EVIDENCE READY</text>
+      </svg>
+
+      <div class="lp-viz-bars">
+        <div class="lp-viz-row">
+          <div class="lp-viz-row-top"><span>AI Ensemble (RF + GBM + AE)</span><span id="fus-ml-val">—</span></div>
+          <div class="lp-viz-track"><div class="lp-viz-fill" id="fus-ml-bar" style="width:0%;background:var(--blue)"></div></div>
+        </div>
+        <div class="lp-viz-row">
+          <div class="lp-viz-row-top"><span>Feeder Energy Deficit</span><span id="fus-tract-val">—</span></div>
+          <div class="lp-viz-track"><div class="lp-viz-fill" id="fus-tract-bar" style="width:0%;background:var(--orange)"></div></div>
+        </div>
+        <div class="lp-viz-row">
+          <div class="lp-viz-row-top"><span>VIIRS Optical Mismatch</span><span id="fus-sat-val">—</span></div>
+          <div class="lp-viz-track"><div class="lp-viz-fill" id="fus-sat-bar" style="width:0%;background:var(--purple)"></div></div>
+        </div>
+      </div>
+
+      <div class="lp-viz-verdict">
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--text-dim);letter-spacing:.08em;">CLOUD-WEIGHTED FUSED SCORE</div>
+          <div id="fus-verdict-lbl" style="font-size:12px;color:var(--text-muted);margin-top:2px;">Computing live model output…</div>
+        </div>
+        <div class="lp-verdict-num" id="fus-verdict" style="color:var(--accent)">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6-Module Showcase Grid -->
+  <section id="modules" data-reveal>
+    <div class="lp-sec-head">
+      <div>
+        <div class="lp-sec-title">Platform Modules</div>
+        <div class="lp-sec-sub">Six focused workspaces wired to live telemetry and FastAPI pipelines.</div>
+      </div>
+      <a href="index.html" style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;color:var(--accent);">Open Command Center →</a>
+    </div>
+    <div class="lp-features-grid">
+      <a class="lp-feat-card module-card" href="index.html" style="--card-accent:var(--cyan);--card-glow:var(--cyan-glow)">
+        <div class="lp-feat-head">
+          <div class="card-icon-svg" data-logo="command"></div>
+          <div>
+            <div class="lp-feat-tag">Operations Hub</div>
+            <div class="card-title" style="font-size:15.5px;">Command Center</div>
+          </div>
+        </div>
+        <div class="card-desc">Live grid health pills, risk breakdown, and prioritized field dispatch queue.</div>
+        <div class="card-arrow">Launch Console →</div>
+      </a>
+
+      <a class="lp-feat-card module-card" href="consumer.html" style="--card-accent:var(--blue);--card-glow:var(--blue-glow)">
+        <div class="lp-feat-head">
+          <div class="card-icon-svg" data-logo="consumer"></div>
+          <div>
+            <div class="lp-feat-tag">GIS Heatmap + AI</div>
+            <div class="card-title" style="font-size:15.5px;">Consumer Risk Heatmap</div>
+          </div>
+        </div>
+        <div class="card-desc">Interactive Leaflet thermal map, Esri imagery, 9-signal scoring, and FIR drafts.</div>
+        <div class="card-arrow">Open Heatmap →</div>
+      </a>
+
+      <a class="lp-feat-card module-card" href="tract.html" style="--card-accent:var(--orange);--card-glow:var(--orange-glow)">
+        <div class="lp-feat-head">
+          <div class="card-icon-svg" data-logo="tract"></div>
+          <div>
+            <div class="lp-feat-tag">Line Balance</div>
+            <div class="card-title" style="font-size:15.5px;">Tract Theft Tracker</div>
+          </div>
+        </div>
+        <div class="card-desc">Live energy-balance pipes across 1,000 feeder tracts with 30-day trends.</div>
+        <div class="card-arrow">Open Tract Tracker →</div>
+      </a>
+
+      <a class="lp-feat-card module-card" href="satellite.html" style="--card-accent:var(--purple);--card-glow:var(--purple-glow)">
+        <div class="lp-feat-head">
+          <div class="card-icon-svg" data-logo="satellite"></div>
+          <div>
+            <div class="lp-feat-tag">NASA VIIRS View</div>
+            <div class="card-title" style="font-size:15.5px;">Satellite Analysis</div>
+          </div>
+        </div>
+        <div class="card-desc">Nighttime radiance cross-checks, divergence rankings, and orbital rescans.</div>
+        <div class="card-arrow">Open Satellite View →</div>
+      </a>
+
+      <a class="lp-feat-card module-card" href="evidence.html" style="--card-accent:var(--green);--card-glow:var(--green-glow)">
+        <div class="lp-feat-head">
+          <div class="card-icon-svg" data-logo="evidence"></div>
+          <div>
+            <div class="lp-feat-tag">Forensic Chain</div>
+            <div class="card-title" style="font-size:15.5px;">Evidence Ledger</div>
+          </div>
+        </div>
+        <div class="card-desc">SHA-256 hash chain explorer, on-demand sealing, and instant tamper audit.</div>
+        <div class="card-arrow">Open Ledger →</div>
+      </a>
+
+      <a class="lp-feat-card module-card" href="simulate.html" style="--card-accent:var(--yellow);--card-glow:var(--yellow-bg)">
+        <div class="lp-feat-head">
+          <div class="card-icon-svg" data-logo="simulate"></div>
+          <div>
+            <div class="lp-feat-tag">AI Lab + Groq Copilot</div>
+            <div class="card-title" style="font-size:15.5px;">Simulation Lab</div>
+          </div>
+        </div>
+        <div class="card-desc">9-parameter live model sandbox with formal FIR generator and AI copilot chat.</div>
+        <div class="card-arrow">Open Simulation Lab →</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Interactive 4-Layer Architecture Explorer -->
+  <section id="explorer" data-reveal>
+    <div class="lp-sec-head">
+      <div>
+        <div class="lp-sec-title">4-Layer Detection Pipeline</div>
+        <div class="lp-sec-sub">Select a stage to inspect its mathematical model, live metrics, and console.</div>
+      </div>
+    </div>
+
+    <div class="lp-layers-grid">
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="layer-tab active" onclick="selectLayer(0, this)">
+          <div class="layer-num">01</div>
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">AI Ensemble Scorer</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">Random Forest + GBM + Autoencoder</div>
+          </div>
+        </button>
+        <button class="layer-tab" onclick="selectLayer(1, this)">
+          <div class="layer-num">02</div>
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">Transmission Tract Balance</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">Substation kWh vs Meter kWh</div>
+          </div>
+        </button>
+        <button class="layer-tab" onclick="selectLayer(2, this)">
+          <div class="layer-num">03</div>
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">NASA VIIRS Satellite View</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">Nighttime Radiance Cross-Check</div>
+          </div>
+        </button>
+        <button class="layer-tab" onclick="selectLayer(3, this)">
+          <div class="layer-num">04</div>
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">Blockchain Evidence + Groq AI</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">SHA-256 Chain + FIR Legal Reports</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="layer-detail-card" id="layerDetail"></div>
+    </div>
+  </section>
+
+  <!-- Interactive Quick Risk Tester + Live Priority Threats -->
+  <section id="calculator" class="lp-bottom-grid" data-reveal>
+    <div class="panel">
+      <div class="panel-title cyan">Interactive Live AI Quick-Tester</div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;">
+        Score live electrical signals through <code>POST /api/simulate</code> or pick a preset scenario.
+      </div>
+      <div class="lp-preset-pills">
+        <button class="btn-sm active" onclick="applyQuickPreset('normal', this)">✅ Normal Home</button>
+        <button class="btn-sm" onclick="applyQuickPreset('suspicious', this)">⚠️ Night Tap</button>
+        <button class="btn-sm" onclick="applyQuickPreset('critical', this)">🚨 Direct Bypass</button>
+      </div>
+
+      <div class="lp-slider-row">
+        <div class="lp-slider-top"><span>Sudden Consumption Drop vs 30d Baseline</span><span id="q-drop-val">5%</span></div>
+        <input type="range" class="lp-range" id="q-drop" min="0" max="90" value="5" oninput="runQuickSim()">
+      </div>
+      <div class="lp-slider-row">
+        <div class="lp-slider-top"><span>Night-time Current Ratio</span><span id="q-night-val">0.20</span></div>
+        <input type="range" class="lp-range" id="q-night" min="5" max="100" value="20" oninput="runQuickSim()">
+      </div>
+      <div class="lp-slider-row">
+        <div class="lp-slider-top"><span>Average Power Factor</span><span id="q-pf-val">0.94</span></div>
+        <input type="range" class="lp-range" id="q-pf" min="45" max="100" value="94" oninput="runQuickSim()">
+      </div>
+
+      <div class="score-bar-wrap" style="margin-top:10px;">
+        <div class="score-label-row">
+          <span class="score-title">Live Ensemble Prediction</span>
+          <span class="score-value" id="q-score" style="color:var(--green)">—</span>
+        </div>
+        <div class="score-track"><div class="score-fill" id="q-bar" style="width:0%;background:var(--green)"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-top:4px;">
+          <span id="q-band" class="badge badge-Normal">Normal</span>
+          <a href="simulate.html" style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:700;">Open 9-Signal Lab + Copilot →</a>
+        </div>
+        <div id="q-reasons" style="margin-top:10px;font-size:11.5px;color:var(--text-muted);line-height:1.5;"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <div class="panel-title red" style="margin-bottom:0;border:none;padding:0;">Live Priority Threat Feed</div>
+        <a href="consumer.html" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);font-weight:700;">Inspect All →</a>
+      </div>
+      <div style="height:1px;background:var(--border);margin-bottom:14px;"></div>
+      <div class="alert-feed" id="lpThreatFeed">
+        <div style="text-align:center;padding:28px;color:var(--text-dim)"><span class="spinner"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Minimal Architectural Footer -->
+  <footer class="lp-footer">
+    <div class="lp-footer-brand">
+      <div class="feature-logo-badge" data-logo="brand" style="width:26px;height:26px;"></div>
+      <span><strong>SmartGrid Sentinel</strong> · v1.3.1 · FastAPI + Supabase + Groq AI</span>
+    </div>
+    <div class="lp-footer-links">
+      <a href="index.html">Command Center</a>
+      <a href="consumer.html">Heatmap</a>
+      <a href="consumers.html">Consumers &amp; Notices</a>
+      <a href="tract.html">Tracts</a>
+      <a href="satellite.html">Satellite</a>
+      <a href="evidence.html">Ledger</a>
+      <a href="simulate.html">Lab</a>
+      <a href="/api/terms/pdf" target="_blank" rel="noopener">Terms PDF</a>
+      <a href="/api/terms/docx" download>Terms Word (.docx)</a>
+      <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+    </div>
+    <button type="button" class="lp-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ Top</button>
+  </footer>
+
+</main>
+
+<div class="map-tooltip" id="lpTooltip" style="display:none;"></div>
+
+<script src="shared.js"></script>
+<script>
+const LAYERS = [
+  {
+    badge: 'LAYER 01 · CONSUMER ANALYTICS',
+    color: 'var(--blue)',
+    title: 'Multi-Model AI Ensemble (RF + GBM + Autoencoder)',
+    desc: 'Every smart meter is evaluated across 9 engineered temporal & electrical features anchored to its latest reading window. Supervised Random Forest (35%) and Gradient Boosting (35%) catch known tampering signatures while an unsupervised MLP Autoencoder (30%) flags novel zero-day bypass patterns.',
+    metrics: [
+      { label: 'Models', val: '3-Model Vote' },
+      { label: 'Features', val: '9 Signals' },
+      { label: 'Scoring Anchor', val: 'Latest Reading' },
+    ],
+    ctaText: 'Open Live Theft Heatmap →',
+    ctaHref: 'consumer.html'
+  },
+  {
+    badge: 'LAYER 02 · LINE ENERGY BALANCE',
+    color: 'var(--orange)',
+    title: 'Transmission Tract Energy Balance Tracker',
+    desc: 'Even when a consumer hooks directly onto the feeder line before the meter, energy sent from the Substation (Supply Node) exceeds metered delivery plus expected line resistance loss. Trackers visualize exact stolen kWh and 30-day trends across every feeder tract.',
+    metrics: [
+      { label: 'Supply Nodes', val: '5 Substations' },
+      { label: 'Tracts Tracked', val: '1,000 Lines' },
+      { label: 'Critical Cutoff', val: '≥ 20% Loss' },
+    ],
+    ctaText: 'Open Tract Theft Tracker →',
+    ctaHref: 'tract.html'
+  },
+  {
+    badge: 'LAYER 03 · EARTH OBSERVATION',
+    color: 'var(--purple)',
+    title: 'NASA VIIRS Nighttime Radiance Satellite View',
+    desc: 'Cross-references nighttime optical radiance (nW/cm²/sr) against reported meter kWh. Bright premises with abnormally low billed kWh trigger a cloud-cover-weighted mismatch alert and fuse directly with the ML ensemble risk score.',
+    metrics: [
+      { label: 'Fusion Weight', val: '60% ML / 40% Sat' },
+      { label: 'Resolution', val: '500m VIIRS DNB' },
+      { label: 'Base View', val: 'Live Satellite Map' },
+    ],
+    ctaText: 'Open Satellite View →',
+    ctaHref: 'satellite.html'
+  },
+  {
+    badge: 'LAYER 04 · FORENSICS & AI COPILOT',
+    color: 'var(--green)',
+    title: 'SHA-256 Blockchain Ledger & Groq FIR Reports',
+    desc: 'High-risk consumer and tract detections are hashed with SHA-256 and chained into an immutable PostgreSQL block ledger. Investigators can verify chain integrity anytime and generate formal Electricity Act 2003 FIR investigation reports via Groq AI.',
+    metrics: [
+      { label: 'Integrity', val: 'SHA-256 Chain' },
+      { label: 'AI Copilot', val: 'Groq LLM' },
+      { label: 'Verification', val: 'Instant Audit' },
+    ],
+    ctaText: 'Open Evidence Ledger →',
+    ctaHref: 'evidence.html'
+  }
+];
+
+function selectLayer(idx, btn) {
+  document.querySelectorAll('.layer-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const L = LAYERS[idx];
+  const card = document.getElementById('layerDetail');
+  card.style.borderTop = `3px solid ${L.color}`;
+  card.innerHTML = `
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;letter-spacing:.1em;color:${L.color};">${L.badge}</div>
+    <h2 style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;line-height:1.2;color:var(--text);">${L.title}</h2>
+    <p style="font-size:13.5px;color:var(--text-muted);line-height:1.68;">${L.desc}</p>
+    <div class="tract-kpi-grid" style="margin-top:4px;">
+      ${L.metrics.map(m => `<div class="kpi-box"><div class="kpi-val" style="font-size:15px;color:${L.color}">${m.val}</div><div class="kpi-lbl">${m.label}</div></div>`).join('')}
+    </div>
+    <div style="margin-top:auto;padding-top:8px;">
+      <a href="${L.ctaHref}" class="lp-btn lp-btn-primary">${L.ctaText}</a>
+    </div>`;
+}
+
+function setRadarFilter(mode, btn) {
+  document.querySelectorAll('.lp-rf-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const dots = document.querySelectorAll('#miniRadar .mini-dot');
+  const nodes = document.querySelectorAll('#miniRadar .mini-node');
+  dots.forEach(d => {
+    const isThreat = d.dataset.threat === '1';
+    const show = mode === 'all' || (mode === 'threats' && isThreat);
+    d.classList.toggle('dimmed', !show);
+  });
+  nodes.forEach(n => {
+    const show = mode === 'all' || mode === 'nodes';
+    n.classList.toggle('dimmed', !show);
+  });
+}
+
+let simTimer = null;
+function applyQuickPreset(mode, btn) {
+  document.querySelectorAll('.lp-preset-pills .btn-sm').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (mode === 'normal') {
+    document.getElementById('q-drop').value = 5;
+    document.getElementById('q-night').value = 20;
+    document.getElementById('q-pf').value = 94;
+  } else if (mode === 'suspicious') {
+    document.getElementById('q-drop').value = 32;
+    document.getElementById('q-night').value = 33;
+    document.getElementById('q-pf').value = 85;
+  } else {
+    document.getElementById('q-drop').value = 72;
+    document.getElementById('q-night').value = 68;
+    document.getElementById('q-pf').value = 69;
+  }
+  runQuickSim();
+}
+
+function runQuickSim() {
+  const dropPct = parseInt(document.getElementById('q-drop').value, 10);
+  const nightPct = parseInt(document.getElementById('q-night').value, 10);
+  const pfPct = parseInt(document.getElementById('q-pf').value, 10);
+  document.getElementById('q-drop-val').textContent = `${dropPct}%`;
+  document.getElementById('q-night-val').textContent = (nightPct / 100).toFixed(2);
+  document.getElementById('q-pf-val').textContent = (pfPct / 100).toFixed(2);
+
+  clearTimeout(simTimer);
+  simTimer = setTimeout(async () => {
+    const drop = dropPct / 100;
+    const night = nightPct / 100;
+    const pf = pfPct / 100;
+    const payload = {
+      avg_kwh_7d: Math.max(2, +(19.5 * (1 - drop)).toFixed(2)),
+      avg_kwh_prior_30d: 19.5,
+      pct_drop_recent_vs_baseline: drop,
+      night_current_ratio: night,
+      voltage_current_mismatch: drop > 0.35 ? 0.38 : +(drop * 0.4).toFixed(3),
+      power_factor_avg: pf,
+      power_factor_std: pf < 0.8 ? 0.14 : (pf < 0.9 ? 0.05 : 0.02),
+      load_vs_contracted_ratio: Math.max(0.05, +(0.15 * (1 - drop * 0.6)).toFixed(3)),
+      transformer_loss_share: drop > 0.4 ? 0.22 : 0.04
+    };
+    try {
+      const res = await fetch(`${API}/simulate`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const d = await res.json();
+      const score = d.ensemble_score || 0;
+      const color = BAND_COLOR[d.risk_band] || 'var(--blue)';
+      document.getElementById('q-score').textContent = `${score.toFixed(1)}%`;
+      document.getElementById('q-score').style.color = color;
+      document.getElementById('q-bar').style.width = `${score}%`;
+      document.getElementById('q-bar').style.background = color;
+      const bandEl = document.getElementById('q-band');
+      bandEl.textContent = d.risk_band;
+      bandEl.className = `badge badge-${BC(d.risk_band)}`;
+      document.getElementById('q-reasons').innerHTML = (d.explanation || []).slice(0, 2).map(x => `▸ ${x}`).join('<br>');
+    } catch (e) {}
+  }, 140);
+}
+
+async function loadLandingData() {
+  try {
+    const [summary, alerts, queue, heatmap, nodes] = await Promise.all([
+      fetch(`${API}/dashboard/summary`).then(r => r.json()),
+      fetch(`${API}/tracts/alerts`).then(r => r.json()),
+      fetch(`${API}/priority-queue?limit=6`).then(r => r.json()),
+      fetch(`${API}/risk/heatmap`).then(r => r.json()),
+      fetch(`${API}/supply-nodes`).then(r => r.json()),
+    ]);
+
+    animateCount(document.getElementById('lp-total'), summary.total_consumers || 0);
+    animateCount(document.getElementById('lp-critical'), (summary.critical || 0) + (summary.high_risk || 0));
+    animateCount(document.getElementById('lp-tracts'), alerts.length || 0);
+    animateCount(document.getElementById('lp-blocks'), summary.blockchain_length || 0);
+
+    // Threat feed + Ticker
+    const ticker = document.getElementById('lpTickerTrack');
+    if (ticker && queue.length) {
+      ticker.innerHTML = queue.map(r => {
+        const col = BAND_COLOR[r.risk_band] || '#888';
+        return `<a class="lp-ticker-item" href="consumer.html?code=${encodeURIComponent(r.consumer_code)}">
+          <span style="color:${col};font-weight:800;">● ${r.risk_band.toUpperCase()}</span>
+          <span>${r.consumer_code.slice(0, 12)}…</span>
+          <span>(${r.zone}, score ${Math.round(r.risk_score)})</span>
+        </a>`;
+      }).join('<span style="color:var(--border-2)">|</span>');
+    }
+
+    const feed = document.getElementById('lpThreatFeed');
+    feed.innerHTML = queue.map(r => {
+      const color = BAND_COLOR[r.risk_band] || '#888';
+      return `<a class="alert-item" href="consumer.html?code=${encodeURIComponent(r.consumer_code)}">
+        <div class="alert-item-dot" style="background:${color};box-shadow:0 0 6px ${color}"></div>
+        <div class="alert-item-body">
+          <span class="alert-code">${r.consumer_code.slice(0, 18)}${r.consumer_code.length > 18 ? '…' : ''}</span>
+          <span class="alert-desc">${r.zone || '—'} · ${r.transformer_id || 'Grid'}</span>
+        </div>
+        <span class="alert-score" style="color:${color}">${Math.round(r.risk_score)}</span>
+        <span class="badge badge-${BC(r.risk_band)}">${r.risk_band}</span>
+      </a>`;
+    }).join('');
+
+    // Mini radar plot
+    const radar = document.getElementById('miniRadar');
+    const tip = document.getElementById('lpTooltip');
+    document.getElementById('radarSubtext').textContent = `${heatmap.length} meters · ${nodes.length} nodes`;
+
+    if (heatmap.length) {
+      const lats = heatmap.map(p => p.latitude).concat(nodes.map(n => n.latitude));
+      const lons = heatmap.map(p => p.longitude).concat(nodes.map(n => n.longitude));
+      const latMin = Math.min(...lats), latMax = Math.max(...lats);
+      const lonMin = Math.min(...lons), lonMax = Math.max(...lons);
+      const latR = (latMax - latMin) || 1, lonR = (lonMax - lonMin) || 1;
+
+      const important = heatmap.filter(p => p.risk_band === 'Critical' || p.risk_band === 'High Risk');
+      const others = heatmap.filter(p => p.risk_band !== 'Critical' && p.risk_band !== 'High Risk').slice(0, 180);
+      const subset = [...others, ...important];
+
+      subset.forEach(p => {
+        const x = ((p.longitude - lonMin) / lonR) * 86 + 7;
+        const y = 100 - (((p.latitude - latMin) / latR) * 84 + 8);
+        const dot = document.createElement('div');
+        const isThreat = p.risk_band === 'Critical' || p.risk_band === 'High Risk';
+        dot.className = 'mini-dot' + (p.risk_band === 'Critical' ? ' crit' : '');
+        dot.dataset.threat = isThreat ? '1' : '0';
+        dot.style.left = `${x}%`;
+        dot.style.top = `${y}%`;
+        dot.style.background = BAND_COLOR[p.risk_band] || 'var(--green)';
+        dot.addEventListener('mouseenter', e => {
+          tip.style.display = 'block';
+          tip.innerHTML = `<b>${p.consumer_code.slice(0,14)}</b> · ${p.zone} · <b>${p.risk_score.toFixed(1)}</b> (${p.risk_band})`;
+          tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY - 28}px`;
+        });
+        dot.addEventListener('mouseleave', () => tip.style.display = 'none');
+        dot.addEventListener('click', () => location.href = `consumer.html?code=${encodeURIComponent(p.consumer_code)}`);
+        radar.appendChild(dot);
+      });
+
+      nodes.forEach(n => {
+        const x = ((n.longitude - lonMin) / lonR) * 86 + 7;
+        const y = 100 - (((n.latitude - latMin) / latR) * 84 + 8);
+        const nd = document.createElement('div');
+        nd.className = 'mini-node';
+        nd.style.left = `${x}%`; nd.style.top = `${y}%`;
+        nd.addEventListener('mouseenter', e => {
+          tip.style.display = 'block';
+          tip.innerHTML = `<b>⚡ ${n.node_code}</b> · ${n.name} (${n.capacity_kw} kW)`;
+          tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY - 28}px`;
+        });
+        nd.addEventListener('mouseleave', () => tip.style.display = 'none');
+        nd.addEventListener('click', () => location.href = 'tract.html');
+        radar.appendChild(nd);
+      });
+    }
+  } catch (e) { console.warn('Landing load warning:', e); }
+}
+
+function scrollToSection(id) {
+  const target = document.getElementById(id);
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+const FUSION_SCENARIOS = {
+  tamper: {
+    desc: 'Meter firmware slowed or magnet-tampered: power factor collapses (0.66) and recent kWh drops 74% — caught immediately by trained RF, GBM & Autoencoder.',
+    payload: {
+      avg_kwh_7d: 21.0, avg_kwh_prior_30d: 82.0, pct_drop_recent_vs_baseline: 0.74,
+      night_current_ratio: 0.58, voltage_current_mismatch: 0.44,
+      power_factor_avg: 0.66, power_factor_std: 0.16,
+      load_vs_contracted_ratio: 0.28, transformer_loss_share: 0.24
+    },
+    supplyKwh: 118.0, receivedKwh: 82.0, expectedLoss: 0.05,
+    radiance: 76.0, actualKwh: 21.0, cloudPct: 12.0,
+    ctaHref: 'consumer.html', ctaText: 'Inspect on Risk Map →'
+  },
+  bypass: {
+    desc: 'Pre-meter illegal hook on feeder line: smart meter looks mostly normal, so ML alerts softly — Feeder Energy Balance + bright VIIRS radiance expose the stolen kWh.',
+    payload: {
+      avg_kwh_7d: 68.0, avg_kwh_prior_30d: 72.0, pct_drop_recent_vs_baseline: 0.06,
+      night_current_ratio: 0.22, voltage_current_mismatch: 0.08,
+      power_factor_avg: 0.91, power_factor_std: 0.04,
+      load_vs_contracted_ratio: 0.58, transformer_loss_share: 0.28
+    },
+    supplyKwh: 145.0, receivedKwh: 68.0, expectedLoss: 0.05,
+    radiance: 98.0, actualKwh: 14.0, cloudPct: 8.0,
+    ctaHref: 'tract.html', ctaText: 'Open Tract Balance →'
+  },
+  night: {
+    desc: 'Off-peak unbilled draw after midnight: high night-time current ratio (0.72) pairs with strong nighttime VIIRS illumination to trigger high-confidence fusion.',
+    payload: {
+      avg_kwh_7d: 34.0, avg_kwh_prior_30d: 76.0, pct_drop_recent_vs_baseline: 0.55,
+      night_current_ratio: 0.72, voltage_current_mismatch: 0.34,
+      power_factor_avg: 0.74, power_factor_std: 0.12,
+      load_vs_contracted_ratio: 0.35, transformer_loss_share: 0.19
+    },
+    supplyKwh: 125.0, receivedKwh: 80.0, expectedLoss: 0.05,
+    radiance: 88.0, actualKwh: 16.0, cloudPct: 14.0,
+    ctaHref: 'satellite.html', ctaText: 'Open Satellite View →'
+  }
+};
+
+async function selectFusionScenario(key, btn) {
+  document.querySelectorAll('.lp-scn-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const s = FUSION_SCENARIOS[key];
+  if (!s) return;
+
+  document.getElementById('fus-sub').textContent = s.desc;
+  const cta = document.getElementById('fus-cta');
+  cta.href = s.ctaHref; cta.textContent = s.ctaText;
+
+  // Deterministic feeder tract math (mirrors app/tract_engine.py)
+  const techLoss = s.supplyKwh * s.expectedLoss;
+  const theftKwh = Math.max(0, s.supplyKwh - s.receivedKwh - techLoss);
+  const tractPct = Math.min(100, (theftKwh / s.supplyKwh) * 100);
+  const tractScore = Math.min(100, tractPct * 3.0);
+
+  // Deterministic VIIRS mismatch math (mirrors app/satellite.py)
+  const expectedKwh = 0.45 * s.radiance + 1.2;
+  const mismatchPct = Math.max(0, Math.min(100, ((expectedKwh - s.actualKwh) / expectedKwh) * 100));
+  const cloudConf = Math.max(0, 1 - s.cloudPct / 100);
+
+  let mlScore = 0;
+  try {
+    const res = await fetch(`${API}/simulate`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(s.payload)
+    });
+    if (res.ok) {
+      const d = await res.json();
+      mlScore = d.ensemble_score || 0;
+    }
+  } catch (e) {}
+
+  // Blend ML + Satellite mismatch (and account for pre-meter line balance)
+  const effSatW = 0.40 * cloudConf;
+  const fused = Math.max(mlScore * (1 - effSatW) + mismatchPct * effSatW, (mlScore * 0.45 + tractScore * 0.30 + mismatchPct * 0.25));
+  const band = fused >= 80 ? 'Critical' : fused >= 60 ? 'High Risk' : fused >= 30 ? 'Suspicious' : 'Normal';
+  const color = BAND_COLOR[band] || 'var(--accent)';
+
+  document.getElementById('fus-ml-val').textContent = `${mlScore.toFixed(1)}%`;
+  document.getElementById('fus-ml-bar').style.width = `${Math.min(100, mlScore)}%`;
+  document.getElementById('fus-tract-val').textContent = `${tractPct.toFixed(1)}% deficit (${theftKwh.toFixed(1)} kWh)`;
+  document.getElementById('fus-tract-bar').style.width = `${Math.min(100, tractScore)}%`;
+  document.getElementById('fus-sat-val').textContent = `${mismatchPct.toFixed(1)}% mismatch (${Math.round(cloudConf * 100)}% clear)`;
+  document.getElementById('fus-sat-bar').style.width = `${Math.min(100, mismatchPct)}%`;
+
+  document.getElementById('fus-verdict').textContent = `${fused.toFixed(1)}%`;
+  document.getElementById('fus-verdict').style.color = color;
+  document.getElementById('fus-verdict-lbl').textContent = `Trained ML (${mlScore.toFixed(1)}%) + Tract (${tractPct.toFixed(1)}%) + VIIRS (${mismatchPct.toFixed(1)}%)`;
+  document.getElementById('fus-meta').textContent = `Live /api/simulate score: ${mlScore.toFixed(1)}% · Line theft: ${theftKwh.toFixed(1)} kWh`;
+  const badge = document.getElementById('fus-badge');
+  badge.textContent = band; badge.className = `badge badge-${BC(band)}`;
+}
+
+function initLandingInteractiveMotion() {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll('.lp-stats .stat, #modules .lp-feat-card, #explorer .layer-tab, #calculator > .panel').forEach((el, idx) => {
+    const groupIdx = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : idx;
+    el.style.setProperty('--stagger', `${Math.min(groupIdx, 6) * 55}ms`);
+  });
+
+  if (reduced) return;
+
+  const tiltTargets = [...document.querySelectorAll('.lp-feat-card'), document.querySelector('.lp-radar-card')].filter(Boolean);
+  tiltTargets.forEach(card => {
+    const maxDeg = card.classList.contains('lp-radar-card') ? 3 : 3.5;
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
+      const py = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+      card.style.transform = `perspective(900px) rotateX(${(-py * maxDeg).toFixed(2)}deg) rotateY(${(px * maxDeg).toFixed(2)}deg) translateY(-2px)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+    });
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initLandingInteractiveMotion();
+  selectFusionScenario('tamper', document.querySelector('.lp-scn-tab'));
+  selectLayer(0, document.querySelector('.layer-tab'));
+  runQuickSim();
+  loadLandingData();
+});
+</script>
+</body>
+</html>

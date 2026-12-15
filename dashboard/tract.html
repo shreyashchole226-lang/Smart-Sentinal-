@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="brand-logo.png">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="description"
+    content="SmartGrid Sentinel — Tract Theft Tracker. Transmission energy balance analysis with animated flow visualiser." />
+  <title>Tract Theft Tracker — SmartGrid Sentinel</title>
+  <!-- Google Fonts: Space Grotesk, JetBrains Mono, Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="shared.css" />
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('sgs-theme') || 'dark');document.documentElement.setAttribute('data-palette', localStorage.getItem('sgs-palette') || 'aurora-emerald');</script>
+  <style>
+    .grid-tract {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 22px;
+      min-height: calc(100vh - var(--header-h) - 64px);
+    }
+
+    .tract-panel-left {
+      overflow-y: auto;
+    }
+
+    /* ── Cyber-glow row hover ── */
+    .tract-row:hover {
+      transform: translateX(3px) !important;
+      box-shadow: 3px 0 20px rgba(152, 94, 109, .18),
+        inset 0 0 16px rgba(73, 78, 107, .14) !important;
+      border-left-color: rgba(152, 94, 109, .65) !important;
+    }
+
+    [data-theme="light"] .tract-row:hover {
+      box-shadow: 3px 0 14px rgba(152, 94, 109, .15) !important;
+      border-left-color: #985E6D !important;
+    }
+
+    /* ── Detail panel entrance ── */
+    #tractDetail>* {
+      animation: fadeInUp .28s cubic-bezier(.4, 0, .2, 1) both;
+    }
+
+    /* ── KPI counter ── */
+    .kpi-val {
+      transition: color .3s;
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon" data-logo="brand"></div>
+      <div class="sidebar-logo-text">
+        <div class="sidebar-logo-title">SMARTGRID</div>
+        <div class="sidebar-logo-sub">SENTINEL v1.2</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Navigation</div>
+      <a class="nav-item" data-page="landing.html" href="landing.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+            <polyline points="2 17 12 22 22 17" />
+            <polyline points="2 12 12 17 22 12" />
+          </svg></span> Home</a>
+      <a class="nav-item" data-page="index.html" href="index.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg></span> Command Center</a>
+      <a class="nav-item" data-page="consumer.html" href="consumer.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="12" r="6" />
+            <circle cx="12" cy="12" r="2" />
+          </svg></span> Consumer Risk</a>
+      <a class="nav-item" data-page="consumers.html" href="consumers.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+          </svg></span> Consumers &amp; Notices</a>
+      <a class="nav-item" data-page="tract.html" href="tract.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg></span> Tract Theft Tracker</a>
+      <a class="nav-item" data-page="satellite.html" href="satellite.html"><span class="nav-icon"><svg
+            viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 0 1 10 10" />
+            <path d="M12 6a6 6 0 0 1 6 6" />
+            <path d="M12 10a2 2 0 0 1 2 2" />
+            <circle cx="5" cy="19" r="2" />
+            <line x1="7" y1="17" x2="19" y2="5" />
+          </svg></span> Satellite Analysis</a>
+      <a class="nav-item" data-page="evidence.html" href="evidence.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            <circle cx="12" cy="16" r="1" fill="currentColor" stroke="none" />
+          </svg></span> Evidence Ledger</a>
+      <a class="nav-item" data-page="simulate.html" href="simulate.html"><span class="nav-icon"><svg viewBox="0 0 24 24"
+            fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3H5v11l7 7 7-7V3h-4" />
+            <line x1="9" y1="3" x2="15" y2="3" />
+            <path d="M6 17.5c1-1 2-1.5 3-1s2 1.5 3 1 2-1.5 3-1" />
+          </svg></span> Simulation Lab</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="chain-status-sidebar">
+        <div class="chain-dot" id="chainDot"></div>
+        <div class="chain-status-text" id="chainStatusText">CHECKING…</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-wrap">
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <button class="hamburger" id="hamburger">☰</button>
+        <div class="feature-logo-badge" data-logo="tract"></div>
+        <div>
+          <div class="page-title">Tract Theft Tracker</div>
+          <div class="page-subtitle"><span id="tractTotalCount">—</span> tracts · energy balance flow</div>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <div class="api-status">
+          <div class="status-dot" id="apiStatusDot"></div><span id="apiStatusText">CONNECTING…</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" title="Switch to Light Mode" aria-label="Toggle theme"></button>
+        <div class="refresh-pill">↻ <span id="refreshCountdown">30s</span></div>
+      </div>
+    </div>
+
+    <div class="content page-wrap">
+      <div class="grid-tract">
+
+        <!-- LEFT: Tract list -->
+        <section class="panel tract-panel-left">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
+            <div class="panel-title orange">Transmission Tracts</div>
+            <div class="live-feed-wrap">
+              <div class="live-dot"></div>Live Feed
+            </div>
+          </div>
+          <div class="stat-grid" id="tractSummary">
+            <div class="stat critical">
+              <div class="stat-num" id="ts-critical">—</div>
+              <div class="stat-label">Critical</div>
+            </div>
+            <div class="stat high-risk">
+              <div class="stat-num" id="ts-highrisk">—</div>
+              <div class="stat-label">High Risk</div>
+            </div>
+            <div class="stat suspicious">
+              <div class="stat-num" id="ts-suspicious">—</div>
+              <div class="stat-label">Suspicious</div>
+            </div>
+            <div class="stat normal">
+              <div class="stat-num" id="ts-normal">—</div>
+              <div class="stat-label">Normal</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <input type="text" id="tractSearch" placeholder="Search tract or consumer…" oninput="renderTractList()"
+              style="flex:1;min-width:120px;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;padding:5px 9px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;" />
+            <select id="nodeFilter" onchange="renderTractList()"
+              style="background:var(--surface-2);border:1px solid var(--border);border-radius:3px;padding:5px 8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:10.5px;outline:none;">
+              <option value="ALL">All Nodes</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-sm active" id="ftab-all" onclick="filterTracts('all')">All Tracts</button>
+            <button class="btn-sm" id="ftab-alerts" onclick="filterTracts('alerts')">&#x1F6A8; Alerts Only</button>
+          </div>
+          <div class="tract-list-wrap" id="tractListWrap">
+            <div style="text-align:center;padding:30px;color:var(--text-dim)"><span class="spinner"></span></div>
+          </div>
+        </section>
+
+        <!-- RIGHT: Tract detail + flow visualiser -->
+        <section class="panel tract-panel-right">
+          <div class="panel-title orange">Tract Energy Flow</div>
+          <div id="tractDetail">
+            <div class="detail-placeholder">
+              <div class="icon">⚡</div>
+              <div>Select a tract on the left to inspect its energy flow and loss trends.</div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let allTracts = [];
+    let tractFilter = 'all';
+    let selectedTract = null;
+
+    let firstTractLoad = false;
+    async function loadTractTab() {
+      const wrap = document.getElementById('tractListWrap');
+      if (!allTracts.length) {
+        wrap.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text-dim)"><span class="spinner"></span></div>`;
+      }
+      try {
+        const res = await fetch(`${API}/tracts`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        allTracts = await res.json();
+        const cntEl = document.getElementById('tractTotalCount');
+        if (cntEl) cntEl.textContent = allTracts.length.toLocaleString();
+        const nSel = document.getElementById('nodeFilter');
+        const prevN = nSel.value;
+        const nodes = [...new Set(allTracts.map(t => t.supply_node_code).filter(Boolean))].sort();
+        nSel.innerHTML = `<option value="ALL">All Nodes</option>` + nodes.map(n => `<option value="${n}">${n}</option>`).join('');
+        if (nodes.includes(prevN)) nSel.value = prevN;
+        renderTractSummary();
+        renderTractList();
+        if (!firstTractLoad && allTracts.length) {
+          firstTractLoad = true;
+          const urlTract = new URLSearchParams(location.search).get('tract');
+          if (urlTract) selectTract(urlTract);
+          else {
+            const top = [...allTracts].sort((a, b) => (b.latest_theft_pct || 0) - (a.latest_theft_pct || 0))[0];
+            if (top) selectTract(top.tract_code);
+          }
+        }
+      } catch (e) {
+        wrap.innerHTML = `<div class="error-msg" style="margin:12px">Cannot reach API. Is the server running?</div>`;
+      }
+    }
+
+    function renderTractSummary() {
+      const counts = { Critical: 0, 'High Risk': 0, Suspicious: 0, Normal: 0 };
+      allTracts.forEach(t => { if (counts[t.latest_status] !== undefined) counts[t.latest_status]++; });
+      // Animated counters
+      [['ts-critical', counts['Critical']], ['ts-highrisk', counts['High Risk']],
+      ['ts-suspicious', counts['Suspicious']], ['ts-normal', counts['Normal']]].forEach(([id, val]) => {
+        animateCount(document.getElementById(id), val, 600);
+      });
+    }
+
+    function filterTracts(mode) {
+      tractFilter = mode;
+      document.getElementById('ftab-all').classList.toggle('active', mode === 'all');
+      document.getElementById('ftab-alerts').classList.toggle('active', mode === 'alerts');
+      renderTractList();
+    }
+
+    function renderTractList() {
+      const q = (document.getElementById('tractSearch')?.value || '').trim().toLowerCase();
+      const nodeVal = document.getElementById('nodeFilter')?.value || 'ALL';
+      let list = tractFilter === 'alerts' ? allTracts.filter(t => t.latest_status !== 'Normal') : allTracts;
+      if (nodeVal !== 'ALL') list = list.filter(t => t.supply_node_code === nodeVal);
+      if (q) list = list.filter(t => `${t.tract_code} ${t.consumer_code} ${t.supply_node_code}`.toLowerCase().includes(q));
+      const sorted = [...list].sort((a, b) => (b.latest_theft_pct || 0) - (a.latest_theft_pct || 0));
+      const wrap = document.getElementById('tractListWrap');
+      if (!sorted.length) { wrap.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text-dim)">No tracts match this filter.</div>`; return; }
+      wrap.innerHTML = sorted.map((t, i) => {
+        const color = BAND_COLOR[t.latest_status] || '#888';
+        const isSelected = selectedTract && selectedTract.tract_code === t.tract_code;
+        const shortTract = t.tract_code.length > 24 ? t.tract_code.slice(0, 24) + '…' : t.tract_code;
+        const shortConsumer = (t.consumer_code || '?').slice(0, 12) + ((t.consumer_code || '').length > 12 ? '…' : '');
+        return `<div class="tract-row${isSelected ? ' selected' : ''}" style="--row-i:${i}" onclick="selectTract('${t.tract_code}')" title="${t.tract_code}">
+      <div style="flex:1;min-width:0;overflow:hidden">
+        <div class="tract-code" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${shortTract}</div>
+        <div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.supply_node_code || '?'} &rarr; ${shortConsumer} &middot; ${t.length_km} km</div>
+      </div>
+      <span class="badge badge-${BC(t.latest_status)}" style="flex-shrink:0">${t.latest_status}</span>
+      <span class="tract-theft" style="color:${color};flex-shrink:0;min-width:48px;text-align:right">${t.latest_theft_pct != null ? t.latest_theft_pct.toFixed(1) + '%' : '—'}</span>
+    </div>`;
+      }).join('');
+    }
+
+    async function selectTract(code) {
+      selectedTract = allTracts.find(t => t.tract_code === code);
+      renderTractList();
+      const el = document.getElementById('tractDetail');
+      el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted)"><span class="spinner"></span> Loading tract ${code}…</div>`;
+      let d;
+      try {
+        const res = await fetch(`${API}/tracts/${encodeURIComponent(code)}`);
+        d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.innerHTML = `<div class="error-msg">${_escDossierHtml(d.detail || `Tract '${code}' not found`)}</div>`;
+          return;
+        }
+      } catch (e) { el.innerHTML = `<div class="error-msg">Cannot reach API.</div>`; return; }
+
+      const color = BAND_COLOR[d.latest_status] || '#888';
+      const agg = d.aggregate || {};
+      const hasReading = d.latest_supply_kwh != null;
+      const supplyKwh = d.latest_supply_kwh || 0;
+      const receivedKwh = d.latest_received_kwh || 0;
+      const theftKwh = d.latest_theft_kwh || 0;
+      const techLossKwh = (d.expected_loss_pct || 0.05) * supplyKwh;
+      const receivedPct = supplyKwh > 0 ? (receivedKwh / supplyKwh * 100) : 0;
+      const lostPct = supplyKwh > 0 ? (techLossKwh / supplyKwh * 100) : 0;
+      const theftPct = supplyKwh > 0 ? (theftKwh / supplyKwh * 100) : 0;
+      const history = d.history || [];
+
+      let trendChartHtml = '';
+      if (history.length > 1) {
+        const vals = history.map(r => r.theft_pct || 0);
+        const dates = history.map(r => r.timestamp || '');
+        const isNormal = d.latest_status === 'Normal';
+        const peakVal = Math.max(...vals);
+        const avgVal = agg.avg_theft_pct != null ? agg.avg_theft_pct : (vals.reduce((a, b) => a + b, 0) / vals.length);
+        const lineColor = isNormal ? 'var(--green)' : (BAND_COLOR[d.latest_status] || 'var(--red)');
+        const statusText = isNormal ? 'NORMAL (&lt;3%)' : `ALERT · ${String(d.latest_status || 'HIGH').toUpperCase()}`;
+        const chartSvg = buildNeatTrendSvg({
+          dates,
+          series: [{ label: 'Theft %', values: vals, color: lineColor, area: true, width: 2.25, dotRadius: 3 }],
+          minYMax: 40,
+          yStepFn: raw => (raw <= 40 ? 40 : raw <= 60 ? 60 : raw <= 80 ? 80 : 100),
+          ySuffix: '%',
+          yAxisLabel: 'THEFT %',
+          xAxisLabel: 'DATE (30-DAY WINDOW)',
+          safeMax: 3,
+          thresholds: [
+            { value: 3, label: 'ALERT 3%', color: 'var(--yellow)' },
+            { value: 20, label: 'CRITICAL 20%', color: 'var(--red)' },
+          ],
+          ariaLabel: `30-Day Theft Percentage Trend for ${code}`,
+        });
+        trendChartHtml = `<div class="trend-wrap">
+          <div class="trend-header">
+            <div class="trend-title">30-Day Theft % Trend (Fixed 0–40%+ Scale)</div>
+            <div class="trend-meta">
+              <span class="trend-status-pill" style="color:${lineColor}">${statusText}</span>
+              <span>Peak: <b style="color:${lineColor}">${peakVal.toFixed(1)}%</b></span>
+              <span>Avg: <b>${avgVal.toFixed(1)}%</b></span>
+            </div>
+          </div>
+          ${chartSvg}
+        </div>`;
+      }
+      const canSealEvidence = ['Suspicious', 'High Risk', 'Critical'].includes(d.latest_status);
+
+      // Flow visualizer — only when real readings exist
+      const flowHtml = hasReading ? `
+    <div class="flow-vis">
+      ${theftPct > 3 ? `<div class="flow-theft-badge">⚡ ${d.latest_theft_pct?.toFixed(1)}% UNACCOUNTED</div>` : ''}
+      <div class="flow-row">
+        <div class="flow-node" style="border-color:var(--blue)">
+          <div class="flow-node-label">Supply Node</div>
+          <div class="flow-node-code" style="color:var(--blue)">${d.supply_node_code || '?'}</div>
+          <div class="flow-node-kwh">${supplyKwh.toFixed(1)} kWh</div>
+        </div>
+        <div class="flow-pipe">
+          <div class="flow-pipe-track">
+            <div class="flow-pipe-fill" style="width:${Math.min(100, receivedPct)}%"></div>
+            <div class="flow-pipe-loss" style="left:${Math.min(100, receivedPct)}%;width:${Math.min(100 - receivedPct, lostPct)}%"></div>
+            <div class="flow-pipe-theft" style="left:${Math.min(100, receivedPct + lostPct)}%;width:${Math.min(100 - receivedPct - lostPct, theftPct)}%"></div>
+            <div class="flow-particle" style="animation-delay:0s"></div>
+            <div class="flow-particle" style="animation-delay:.6s"></div>
+            <div class="flow-particle" style="animation-delay:1.2s"></div>
+          </div>
+          <div class="flow-labels">
+            <span style="color:var(--green)">✔ ${receivedPct.toFixed(0)}% delivered</span>
+            ${lostPct > 0 ? `<span style="color:var(--yellow)">${lostPct.toFixed(1)}% line loss</span>` : ''}
+            ${theftPct > 0 ? `<span style="color:var(--red)">⚠ ${theftPct.toFixed(1)}% stolen</span>` : ''}
+          </div>
+        </div>
+        <div class="flow-node" style="border-color:${color}">
+          <div class="flow-node-label">Consumer</div>
+          <div class="flow-node-code" style="color:${color}">${d.consumer_code || '?'}</div>
+          <div class="flow-node-kwh">${receivedKwh.toFixed(1)} kWh</div>
+        </div>
+      </div>
+    </div>` : `
+    <div class="flow-vis" style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px">
+      <div class="flow-node" style="border-color:var(--blue);flex:1">
+        <div class="flow-node-label">Supply Node</div>
+        <div class="flow-node-code" style="color:var(--blue)">${d.supply_node_code || '?'}</div>
+        <div class="flow-node-kwh">—</div>
+      </div>
+      <div style="flex:2;text-align:center;color:var(--text-muted);font-size:11.5px;padding:0 8px">
+        <div style="margin-bottom:4px;font-size:18px">↔</div>
+        <div style="color:var(--yellow);font-weight:700">No readings yet</div>
+        <div style="margin-top:4px;font-size:10.5px">Awaiting first meter reading push</div>
+      </div>
+      <div class="flow-node" style="border-color:${color};flex:1">
+        <div class="flow-node-label">Consumer</div>
+        <div class="flow-node-code" style="color:${color}">${(d.consumer_code || '?').slice(0, 12) + '…'}</div>
+        <div class="flow-node-kwh">—</div>
+      </div>
+    </div>`;
+
+      el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+      <span class="mono" style="font-size:15px;font-weight:900">${d.tract_code}</span>
+      <span class="badge badge-${BC(d.latest_status)}">${d.latest_status}</span>
+      <span style="margin-left:auto;font-size:10.5px;color:var(--text-muted)">${d.length_km} km · ${((d.expected_loss_pct || 0) * 100).toFixed(1)}% expected loss</span>
+    </div>
+
+    <div class="tract-kpi-grid">
+      <div class="kpi-box"><div class="kpi-val" style="color:var(--blue)">${hasReading ? supplyKwh.toFixed(1) : '—'}</div><div class="kpi-lbl">Supplied kWh</div></div>
+      <div class="kpi-box"><div class="kpi-val" style="color:var(--green)">${hasReading ? receivedKwh.toFixed(1) : '—'}</div><div class="kpi-lbl">Received kWh</div></div>
+      <div class="kpi-box"><div class="kpi-val" style="color:${color}">${hasReading ? theftKwh.toFixed(1) : '—'}</div><div class="kpi-lbl">Stolen kWh</div></div>
+    </div>
+
+    ${flowHtml}
+
+    ${trendChartHtml}
+
+    <div class="explanation-wrap">
+      <div class="explanation-title">30-Day Aggregate Summary</div>
+      <div class="explanation-list">
+        <div class="explanation-item">Total supplied: <b style="margin-left:auto">${(agg.total_supply_kwh || 0).toFixed(1)} kWh</b></div>
+        <div class="explanation-item">Total received: <b style="margin-left:auto">${(agg.total_received_kwh || 0).toFixed(1)} kWh</b></div>
+        <div class="explanation-item">Total theft: <b style="color:var(--red);margin-left:auto">${(agg.total_theft_kwh || 0).toFixed(1)} kWh</b></div>
+        <div class="explanation-item">Avg theft %: <b style="color:${color};margin-left:auto">${(agg.avg_theft_pct || 0).toFixed(2)}%</b></div>
+        <div class="explanation-item">Days flagged: <b style="color:var(--orange);margin-left:auto">${agg.days_above_normal || 0} / ${history.length}</b></div>
+      </div>
+    </div>
+
+    ${canSealEvidence ? `<button class="btn-primary${['High Risk', 'Critical'].includes(d.latest_status) ? ' btn-seal-urgent' : ''}" id="tractEvidenceBtn" onclick="sealTractEvidence('${code}')">🔒 Seal Tract Evidence to Blockchain</button>` : ''}
+    <div id="tractEvidenceResult"></div>
+
+    <div class="explanation-wrap">
+      <div class="explanation-title">⚡ Push Live Reading Simulator (Test Energy Balance)</div>
+      <div style="padding:10px 12px 0;display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn-sm" onclick="setTractSimPreset(0.03)">✅ Normal (3%)</button>
+        <button class="btn-sm" onclick="setTractSimPreset(0.16)">⚠️ Tap (16%)</button>
+        <button class="btn-sm" onclick="setTractSimPreset(0.38)">🚨 Bypass (38%)</button>
+      </div>
+      <div style="padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+        <div style="flex:1;min-width:110px;">
+          <label style="font-size:10px;color:var(--text-muted);display:block;margin-bottom:4px;">Supply Sent (kWh)</label>
+          <input type="number" id="pushSupplyKwh" value="${(supplyKwh || 120).toFixed(1)}" step="1" min="1" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:6px 8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;"/>
+        </div>
+        <div style="flex:1;min-width:110px;">
+          <label style="font-size:10px;color:var(--text-muted);display:block;margin-bottom:4px;">Meter Received (kWh)</label>
+          <input type="number" id="pushRecvKwh" value="${(receivedKwh || 80).toFixed(1)}" step="1" min="0" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:6px 8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;"/>
+        </div>
+        <button class="btn-outline" id="pushReadingBtn" onclick="pushTractReading('${code}')">⚡ Push Reading</button>
+      </div>
+      <div id="pushReadingMsg" style="padding:0 12px 10px;"></div>
+    </div>`;
+    }
+
+    function setTractSimPreset(lossFrac) {
+      const sup = parseFloat(document.getElementById('pushSupplyKwh').value) || 120;
+      document.getElementById('pushRecvKwh').value = (sup * (1 - lossFrac)).toFixed(1);
+    }
+
+    async function pushTractReading(code) {
+      const sup = parseFloat(document.getElementById('pushSupplyKwh').value);
+      const rec = parseFloat(document.getElementById('pushRecvKwh').value);
+      const msg = document.getElementById('pushReadingMsg');
+      const btn = document.getElementById('pushReadingBtn');
+      if (isNaN(sup) || isNaN(rec)) return;
+      btn.disabled = true; btn.textContent = 'Pushing…';
+      try {
+        const res = await fetch(`${API}/tracts/${encodeURIComponent(code)}/reading?supply_kwh=${sup}&received_kwh=${rec}`, { method: 'POST' });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || 'Error');
+        showToast(`⚡ Reading pushed: ${d.status} (${d.theft_pct}% theft)`, 'success');
+        await loadTractTab();
+        selectTract(code);
+      } catch (e) {
+        msg.innerHTML = `<div class="error-msg">${e.message}</div>`;
+        showToast(e.message, 'error');
+      }
+      btn.disabled = false; btn.textContent = '⚡ Push Reading';
+    }
+
+    async function sealTractEvidence(code) {
+      const btn = document.getElementById('tractEvidenceBtn'), box = document.getElementById('tractEvidenceResult');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Sealing…'; box.innerHTML = '';
+      try {
+        const res = await fetch(`${API}/tracts/${encodeURIComponent(code)}/evidence`, { method: 'POST' });
+        const d = await res.json();
+        if (!res.ok) { box.innerHTML = `<div class="error-msg">${d.detail || 'Error sealing tract evidence.'}</div>`; return; }
+        box.innerHTML = `<div class="evidence-result">
+      <div class="ev-field-label">Case ID</div><div style="font-weight:700;font-size:13px;margin-bottom:8px">${d.case_id}</div>
+      <div class="ev-field-label">Theft Detected</div><div style="font-size:13px;color:var(--red);font-weight:700;margin-bottom:8px">${d.theft_kwh.toFixed(2)} kWh (${d.theft_pct.toFixed(1)}%)</div>
+      <div class="ev-field-label">Block #${d.block_index} Hash</div><div class="ev-field-val">${d.block_hash}</div>
+      <div class="ev-field-label">Evidence Hash</div><div class="ev-field-val">${d.evidence_hash}</div>
+    </div>`;
+      } catch (e) {
+        box.innerHTML = `<div class="error-msg">Cannot reach API while sealing tract evidence.</div>`;
+      } finally {
+        btn.disabled = false; btn.innerHTML = '🔒 Seal Tract Evidence to Blockchain';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadTractTab();
+      startCountdown(loadTractTab);
+    });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+    <link rel="icon" type="image/png" href="brand-logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="SmartGrid Sentinel — Interactive theft simulation. Adjust electrical parameters and see AI ensemble detection results in real time."/>
+<title>SmartGrid Sentinel — Theft Simulation Lab</title>
+<!-- Google Fonts: Space Grotesk, JetBrains Mono, Inter -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css"/>
+<script>document.documentElement.setAttribute('data-theme',localStorage.getItem('sgs-theme')||'dark');document.documentElement.setAttribute('data-palette',localStorage.getItem('sgs-palette')||'aurora-emerald');</script>
+<style>
+/* ───────── Simulation-specific styles ───────── */
+
+/* Hero banner */
+.sim-hero {
+  position: relative;
+  background: var(--hero-grad);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 32px 34px 26px;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+[data-theme="light"] .sim-hero {
+  background: #ffffff;
+  border-color: var(--border);
+  border-top: 4px solid var(--accent);
+  box-shadow: var(--shadow-lg);
+}
+.sim-hero-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(152,135,143,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(152,135,143,.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+  pointer-events: none;
+}
+[data-theme="light"] .sim-hero-grid { display: none; }
+.sim-hero-glow {
+  position: absolute; top: -60px; right: 60px;
+  width: 360px; height: 280px;
+  background: radial-gradient(ellipse, rgba(152,94,109,.16), rgba(73,78,107,.12) 52%, transparent 74%);
+  pointer-events: none;
+}
+[data-theme="light"] .sim-hero-glow { display: none; }
+.sim-hero-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(152,94,109,.18);
+  border: 1px solid rgba(152,94,109,.4);
+  color: #f2eff3;
+  border-radius: 999px; padding: 3px 12px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; margin-bottom: 12px;
+}
+[data-theme="light"] .sim-hero-label {
+  background: rgba(152,94,109,.10);
+  border-color: rgba(152,94,109,.32);
+  color: #985E6D;
+}
+.sim-hero h1 {
+  font-size: 26px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15;
+  background: linear-gradient(135deg, #f2eff3 15%, #98878F 58%, #c98597 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; margin-bottom: 6px;
+}
+[data-theme="light"] .sim-hero h1 {
+  background: linear-gradient(135deg, #192231 20%, #494E6B 65%, #985E6D 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.sim-hero-sub { font-size: 13px; color: var(--text-muted); line-height: 1.55; max-width: 580px; }
+
+/* Layout */
+.sim-layout {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+@media(max-width:1100px){ .sim-layout { grid-template-columns: 1fr; } }
+
+/* Preset buttons */
+.preset-strip {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+[data-theme="light"] .preset-strip {
+  background: #f5f8fc;
+  border-color: #d8dfe9;
+}
+.preset-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 13px; border-radius: var(--radius-sm);
+  font-size: 11.5px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface-3);
+  color: var(--text-muted); transition: all var(--transition);
+}
+.preset-btn:hover { border-color: var(--purple); color: var(--purple); background: rgba(155,124,245,.08); }
+.preset-btn.normal  { border-color: rgba(46,232,154,.3);  color: var(--green);  background: rgba(46,232,154,.06); }
+.preset-btn.suspicious { border-color: rgba(245,200,66,.3); color: var(--yellow); background: rgba(245,200,66,.06); }
+.preset-btn.high    { border-color: rgba(245,130,58,.3);  color: var(--orange); background: rgba(245,130,58,.06); }
+.preset-btn.critical{ border-color: rgba(245,66,97,.3);   color: var(--red);    background: rgba(245,66,97,.06); }
+[data-theme="light"] .preset-btn { background: #ffffff; border-color: #d8dfe9; color: #3d5068; }
+
+/* Slider rows */
+.slider-group { display: flex; flex-direction: column; gap: 6px; padding: 5px 0; }
+.slider-header { display: flex; justify-content: space-between; align-items: baseline; }
+.slider-label {
+  font-size: 11.5px; font-weight: 600; color: var(--text);
+}
+.slider-hint { font-size: 10.5px; color: var(--text-muted); }
+.slider-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; font-weight: 700;
+  color: var(--blue);
+  transition: color .2s;
+}
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 6px;
+  border-radius: 3px; outline: none; cursor: pointer;
+  background: var(--border);
+  transition: background .2s;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--blue);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 8px rgba(152,94,109,.5);
+  transition: transform .15s, box-shadow .15s;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb:hover {
+  transform: scale(1.25);
+  box-shadow: 0 0 16px rgba(152,94,109,.75);
+}
+input[type=range]::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #985E6D; border: 2px solid var(--surface);
+  box-shadow: 0 0 8px rgba(152,94,109,.5);
+  cursor: pointer;
+}
+[data-theme="light"] input[type=range] { background: #dcd4db; }
+[data-theme="light"] input[type=range]::-webkit-slider-thumb {
+  background: #494E6B;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(73,78,107,.24);
+}
+
+/* Result panel */
+.result-panel {
+  position: sticky; top: 82px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+
+/* Score gauge */
+.gauge-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 24px 20px 16px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius); position: relative; overflow: hidden;
+}
+[data-theme="light"] .gauge-wrap {
+  background: #ffffff;
+  border-color: #d8dfe9;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06), 0 2px 10px rgba(0,0,0,.04);
+}
+.gauge-wrap::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--gauge-color, var(--blue));
+  transition: background .5s;
+}
+.gauge-glow {
+  position: absolute; top: -30px; left: 50%;
+  transform: translateX(-50%);
+  width: 240px; height: 180px;
+  background: radial-gradient(ellipse, var(--gauge-glow, rgba(152,94,109,.15)), transparent 70%);
+  pointer-events: none; transition: background .5s;
+}
+.gauge-svg-wrap { position: relative; width: 200px; height: 110px; }
+.gauge-svg-wrap svg { width: 200px; height: 110px; }
+.gauge-center {
+  position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%);
+  text-align: center;
+}
+.gauge-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 42px; font-weight: 900; line-height: 1;
+  color: var(--gauge-color, var(--blue));
+  transition: color .5s;
+}
+.gauge-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--text-muted); margin-top: 3px;
+}
+.gauge-band {
+  font-size: 16px; font-weight: 800; letter-spacing: .04em;
+  color: var(--gauge-color, var(--blue));
+  margin-top: 12px; transition: color .5s;
+}
+
+/* Status banner */
+.status-banner {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  transition: all .5s;
+}
+.status-banner-icon { font-size: 24px; flex-shrink: 0; }
+.status-banner-title { font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+.status-banner-sub { font-size: 11.5px; margin-top: 2px; line-height: 1.4; }
+
+.status-banner.normal    { background: rgba(46,232,154,.07);  border-color: rgba(46,232,154,.25);  color: var(--green); }
+.status-banner.suspicious{ background: rgba(245,200,66,.07);  border-color: rgba(245,200,66,.25);  color: var(--yellow); }
+.status-banner.high      { background: rgba(245,130,58,.08);  border-color: rgba(245,130,58,.3);   color: var(--orange); }
+.status-banner.critical  { background: rgba(245,66,97,.08);   border-color: rgba(245,66,97,.3);    color: var(--red); animation: status-pulse 1.6s ease-in-out infinite; }
+@keyframes status-pulse { 0%,100%{box-shadow: 0 0 0 rgba(245,66,97,.0)} 50%{box-shadow: 0 0 20px rgba(245,66,97,.2)} }
+
+/* Per-model breakdown */
+.model-bar-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.model-bar-row:last-child { border-bottom: none; }
+.model-bar-name { width: 80px; flex-shrink: 0; font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .07em; }
+.model-bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.model-bar-fill { height: 100%; border-radius: 4px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+.model-bar-score { width: 38px; text-align: right; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; transition: color .4s; }
+
+/* Explanation */
+.expl-item {
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 12px; line-height: 1.5; padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  animation: fadeInUp .3s ease both;
+}
+.expl-item:last-child { border-bottom: none; }
+.expl-icon { flex-shrink: 0; font-size: 13px; margin-top: 1px; }
+
+/* Live indicator */
+.live-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green); box-shadow: 0 0 8px var(--green);
+  animation: pulse-dot 1.4s ease-in-out infinite;
+  display: inline-block; flex-shrink: 0;
+}
+.loading-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--yellow); box-shadow: 0 0 8px var(--yellow);
+  animation: pulse-dot 0.7s ease-in-out infinite;
+  display: inline-block; flex-shrink: 0;
+}
+
+/* Feature radar / table */
+.feature-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 0; border-bottom: 1px solid var(--border);
+}
+.feature-row:last-child { border-bottom: none; }
+.feature-name { flex: 1; font-size: 11px; color: var(--text-muted); }
+.feature-bar-track { width: 80px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+.feature-bar-fill { height: 100%; border-radius: 3px; background: var(--blue); transition: width .4s; }
+.feature-num { width: 50px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--blue); flex-shrink: 0; }
+
+/* Run button */
+.run-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 13px 20px;
+  background: linear-gradient(135deg, #4a1fb0, #7b4cf5);
+  color: #f0eaff; border: none;
+  border-radius: var(--radius-sm); font-size: 13px; font-weight: 700;
+  cursor: pointer; letter-spacing: .04em;
+  transition: opacity .2s, transform .15s, box-shadow .2s;
+  box-shadow: 0 0 24px rgba(155,124,245,.2);
+}
+.run-btn:hover { opacity: .93; transform: translateY(-2px); box-shadow: 0 6px 28px rgba(155,124,245,.35); }
+.run-btn:active { transform: translateY(0); }
+.run-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* Animated border on detecting */
+@keyframes border-scan {
+  0%   { box-shadow: 0 0 0 1px rgba(245,66,97,.2); }
+  50%  { box-shadow: 0 0 16px 4px rgba(245,66,97,.35); }
+  100% { box-shadow: 0 0 0 1px rgba(245,66,97,.2); }
+}
+.detecting { animation: border-scan 1.2s ease-in-out infinite; }
+
+/* ───────── Aliaga Case File Panel ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.aliaga-case-panel {
+  background: var(--surface);
+  border: 1px solid rgba(245,66,97,.35);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 14px;
+  animation: fadeInUp .4s ease both;
+}
+[data-theme="light"] .aliaga-case-panel {
+  background: #ffffff;
+  border-color: rgba(220,38,38,.3);
+}
+.aliaga-case-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, rgba(245,66,97,.07), rgba(155,124,245,.05));
+  border-bottom: 1px solid rgba(245,66,97,.2);
+  cursor: pointer;
+  user-select: none;
+}
+.aliaga-case-header:hover { background: linear-gradient(135deg, rgba(245,66,97,.12), rgba(155,124,245,.08)); }
+.aliaga-case-title {
+  display: flex; align-items: center; gap: 10px;
+}
+.aliaga-case-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(245,66,97,.12);
+  border: 1px solid rgba(245,66,97,.4);
+  color: var(--red);
+  border-radius: 999px; padding: 3px 11px;
+  font-size: 10px; font-weight: 800; letter-spacing: .09em;
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', monospace;
+  animation: status-pulse 1.8s ease-in-out infinite;
+}
+.aliaga-case-name {
+  font-size: 14px; font-weight: 800; color: var(--text); letter-spacing: .01em;
+}
+.aliaga-case-meta {
+  font-size: 11px; color: var(--text-muted); margin-top: 2px;
+}
+.aliaga-toggle-btn {
+  background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text-muted); border-radius: var(--radius-sm);
+  padding: 4px 12px; font-size: 11px; font-weight: 600; cursor: pointer;
+  transition: all var(--transition);
+}
+.aliaga-toggle-btn:hover { border-color: var(--red); color: var(--red); }
+.aliaga-case-body {
+  padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.aliaga-section-title {
+  font-size: 10px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--text-muted); margin-bottom: 8px;
+}
+.aliaga-stats-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+}
+@media(max-width:700px){ .aliaga-stats-grid { grid-template-columns: repeat(2, 1fr); } }
+.aliaga-stat-card {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+[data-theme="light"] .aliaga-stat-card { background: #f5f8fc; border-color: #d8dfe9; }
+.aliaga-stat-card.flagged { border-color: rgba(245,66,97,.3); background: rgba(245,66,97,.04); }
+.aliaga-stat-card.warn    { border-color: rgba(245,130,58,.3); background: rgba(245,130,58,.04); }
+.aliaga-stat-card.ok      { border-color: rgba(46,232,154,.25); }
+.aliaga-stat-label { font-size: 10px; color: var(--text-dim); font-weight: 600; letter-spacing: .04em; }
+.aliaga-stat-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px; font-weight: 900;
+}
+.aliaga-stat-val.red    { color: var(--red); }
+.aliaga-stat-val.orange { color: var(--orange); }
+.aliaga-stat-val.green  { color: var(--green); }
+.aliaga-stat-norm { font-size: 10px; color: var(--text-dim); }
+.aliaga-timeline {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.aliaga-timeline-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  font-size: 12px; line-height: 1.55;
+}
+.aliaga-tl-dot {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; margin-top: 1px;
+}
+.aliaga-tl-dot.red    { background: rgba(245,66,97,.12); border: 1px solid rgba(245,66,97,.3); }
+.aliaga-tl-dot.orange { background: rgba(245,130,58,.12); border: 1px solid rgba(245,130,58,.3); }
+.aliaga-tl-dot.yellow { background: rgba(245,200,66,.12); border: 1px solid rgba(245,200,66,.3); }
+.aliaga-tl-content { flex: 1; }
+.aliaga-tl-date { font-size: 10px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; margin-bottom: 2px; }
+.aliaga-tl-text { color: var(--text-muted); }
+.aliaga-load-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 20px;
+  background: linear-gradient(135deg, rgba(245,66,97,.15), rgba(155,124,245,.1));
+  border: 1px solid rgba(245,66,97,.4); border-radius: var(--radius-sm);
+  color: var(--red); font-size: 12.5px; font-weight: 700; cursor: pointer;
+  transition: all var(--transition); letter-spacing: .03em;
+}
+.aliaga-load-btn:hover { background: linear-gradient(135deg, rgba(245,66,97,.25), rgba(155,124,245,.15)); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(245,66,97,.2); }
+
+/* ───────── Allegation Report ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.allegation-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.allegation-header {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.allegation-stamp {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 10px; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; border: 1px solid;
+  font-family: 'JetBrains Mono', monospace;
+  transition: all .4s;
+}
+.allegation-stamp.cleared  { background: rgba(46,232,154,.08);  color: var(--green);  border-color: rgba(46,232,154,.3); }
+.allegation-stamp.flag     { background: rgba(245,200,66,.08);  color: var(--yellow); border-color: rgba(245,200,66,.3); }
+.allegation-stamp.suspect  { background: rgba(245,130,58,.09);  color: var(--orange); border-color: rgba(245,130,58,.3); }
+.allegation-stamp.accused  { background: rgba(245,66,97,.09);   color: var(--red);    border-color: rgba(245,66,97,.3);
+  animation: status-pulse 1.5s ease-in-out infinite; }
+
+.allegation-intro {
+  font-size: 12.5px; color: var(--text-muted); line-height: 1.65;
+  padding: 12px 14px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--purple);
+}
+
+.charge-list { display: flex; flex-direction: column; gap: 8px; }
+.charge-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex; gap: 12px; align-items: flex-start;
+  animation: fadeInUp .3s ease both;
+  transition: border-color .3s;
+}
+.charge-card.critical-charge { border-color: rgba(245,66,97,.3); }
+.charge-card.high-charge     { border-color: rgba(245,130,58,.3); }
+.charge-card.medium-charge   { border-color: rgba(245,200,66,.3); }
+.charge-card.info-charge     { border-color: rgba(152,135,143,.32); }
+.charge-icon {
+  font-size: 22px; flex-shrink: 0; margin-top: 1px;
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-3); border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.charge-body { flex: 1; }
+.charge-title {
+  font-size: 12.5px; font-weight: 700; color: var(--text);
+  margin-bottom: 4px;
+}
+.charge-detail {
+  font-size: 11.5px; color: var(--text-muted); line-height: 1.6;
+}
+.charge-reading {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--surface-3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 2px 9px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--text); margin-top: 5px;
+}
+.charge-reading .reading-label { color: var(--text-muted); font-size: 10px; }
+.charge-reading .reading-val   { font-weight: 700; }
+.charge-reading .reading-norm  { color: var(--text-dim); font-size: 10px; }
+.charge-severity {
+  margin-left: auto; flex-shrink: 0;
+  font-size: 9.5px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .08em; padding: 2px 8px;
+  border-radius: 999px; border: 1px solid; white-space: nowrap;
+}
+.severity-CRITICAL { color: var(--red);    border-color: rgba(245,66,97,.3);  background: rgba(245,66,97,.07); }
+.severity-HIGH     { color: var(--orange); border-color: rgba(245,130,58,.3); background: rgba(245,130,58,.07); }
+.severity-MEDIUM   { color: var(--yellow); border-color: rgba(245,200,66,.3); background: rgba(245,200,66,.07); }
+.severity-INFO     { color: var(--blue);   border-color: rgba(152,135,143,.32); background: rgba(73,78,107,.16); }
+
+.usage-comparison {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+}
+.usage-comp-title {
+  font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--text-muted); margin-bottom: 10px;
+}
+.usage-comp-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+.usage-comp-row:last-child { margin-bottom: 0; }
+.usage-comp-lbl { font-size: 11px; color: var(--text-muted); width: 140px; flex-shrink: 0; }
+.usage-comp-bar-wrap { flex: 1; position: relative; }
+.usage-comp-track { height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; position: relative; }
+.usage-comp-expected { height: 100%; border-radius: 5px; background: rgba(152,135,143,.36); position: absolute; top: 0; left: 0; transition: width .6s cubic-bezier(.4,0,.2,1); }
+.usage-comp-actual   { height: 100%; border-radius: 5px; position: absolute; top: 0; left: 0; transition: width .6s cubic-bezier(.4,0,.2,1); }
+.usage-comp-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; width: 54px; text-align: right; flex-shrink: 0; transition: color .4s; }
+
+.allegation-footer {
+  font-size: 10.5px; color: var(--text-dim); line-height: 1.5;
+  border-top: 1px solid var(--border); padding-top: 10px;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+
+/* History log */
+.log-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px; border-radius: var(--radius-sm);
+  font-size: 11.5px; background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition: background var(--transition); cursor: pointer;
+}
+.log-row:hover { background: var(--surface-3); border-color: var(--accent); }
+.log-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dim); flex-shrink: 0; }
+.log-score { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; width: 36px; flex-shrink: 0; }
+.log-reload { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dim); }
+.radar-wrap { display: flex; align-items: center; justify-content: center; padding: 4px 0; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon" data-logo="brand"></div>
+    <div class="sidebar-logo-text">
+      <div class="sidebar-logo-title">SMARTGRID</div>
+      <div class="sidebar-logo-sub">SENTINEL v1.2</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Navigation</div>
+    <a class="nav-item" data-page="landing.html" href="landing.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Home
+    </a>
+    <a class="nav-item" data-page="index.html" href="index.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> Command Center
+    </a>
+    <a class="nav-item" data-page="consumer.html" href="consumer.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Consumer Risk
+    </a>
+    <a class="nav-item" data-page="consumers.html" href="consumers.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Consumers &amp; Notices
+    </a>
+    <a class="nav-item" data-page="tract.html" href="tract.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> Tract Theft Tracker
+    </a>
+    <a class="nav-item" data-page="satellite.html" href="satellite.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 6a6 6 0 0 1 6 6"/><path d="M12 10a2 2 0 0 1 2 2"/><circle cx="5" cy="19" r="2"/><line x1="7" y1="17" x2="19" y2="5"/></svg></span> Satellite Analysis
+    </a>
+    <a class="nav-item" data-page="evidence.html" href="evidence.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1" fill="currentColor" stroke="none"/></svg></span> Evidence Ledger
+    </a>
+    <a class="nav-item" data-page="simulate.html" href="simulate.html">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v11l7 7 7-7V3h-4"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M6 17.5c1-1 2-1.5 3-1s2 1.5 3 1 2-1.5 3-1"/></svg></span> Simulation Lab
+    </a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="chain-status-sidebar">
+      <div class="chain-dot" id="chainDot"></div>
+      <div class="chain-status-text" id="chainStatusText">CHECKING…</div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main-wrap">
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <button class="hamburger" id="hamburger">☰</button>
+      <div class="feature-logo-badge" data-logo="simulate"></div>
+      <div>
+        <div class="page-title">Theft Simulation Lab</div>
+        <div class="page-subtitle">Adjust electrical parameters and see AI detection in real time</div>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <div class="api-status">
+        <div class="status-dot" id="apiStatusDot"></div>
+        <span id="apiStatusText">CONNECTING…</span>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="Switch Theme" aria-label="Toggle theme"></button>
+      <div id="livePill" style="display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;font-size:10.5px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;">
+        <span class="live-dot"></span> AUTO-RUN: ON
+      </div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content page-wrap">
+
+    <!-- Hero -->
+    <div class="sim-hero" style="background:var(--surface);border-top-width:2px;padding:24px 28px;">
+      <h1 style="background:none;-webkit-text-fill-color:initial;color:var(--text);font-size:22px;margin-bottom:6px;">Theft Detection Simulation Lab</h1>
+      <p class="sim-hero-sub" style="margin:0;">
+        Adjust the 9 electrical parameters to score any consumption pattern in real time.
+      </p>
+    </div>
+
+    <!-- Presets -->
+    <div class="panel" style="margin-bottom:22px;">
+      <div class="panel-title purple">Quick Presets</div>
+      <div class="preset-strip">
+        <button class="preset-btn normal"    id="presetNormal"    onclick="applyPreset('normal')">&#x2705; Normal Consumer</button>
+        <button class="preset-btn suspicious" id="presetSusp"     onclick="applyPreset('suspicious')">&#x26A0;&#xFE0F; Suspicious Pattern</button>
+        <button class="preset-btn high"      id="presetHigh"      onclick="applyPreset('high')">&#x1F534; High Risk Theft</button>
+        <button class="preset-btn critical"  id="presetCritical"  onclick="applyPreset('critical')">&#x1F6A8; Critical / Direct Bypass</button>
+        <button class="preset-btn"           id="presetNight"     onclick="applyPreset('nighttime')">&#x1F319; Night-time Hook</button>
+        <button class="preset-btn"           id="presetPF"        onclick="applyPreset('powerfactor')">&#x26A1; PF Manipulation</button>
+        <button class="preset-btn critical"  id="presetAliaga"    onclick="applyPreset('aliaga');showAliagaPanel()">&#x1F575;&#xFE0F; Aliaga Case File</button>
+
+      </div>
+    </div>
+
+    <!-- Aliaga Case File Panel -->
+    <div class="aliaga-case-panel" id="aliagaCasePanel" style="display:none">
+      <div class="aliaga-case-header" onclick="toggleAliagaBody()" id="aliagaCaseHeader">
+        <div class="aliaga-case-title">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:3px;">
+              <span class="aliaga-case-badge">&#x1F6A8; Active Case</span>
+              <span class="aliaga-case-name">Aliaga — Consumer ID #ALG-4471</span>
+            </div>
+            <div class="aliaga-case-meta">Zone 7-B · Distribution Feeder F-23 · Account since 2019 · Case filed: Aug 2026</div>
+          </div>
+        </div>
+        <button class="aliaga-toggle-btn" id="aliagaToggleBtn">Hide Details ▲</button>
+      </div>
+      <div class="aliaga-case-body" id="aliagaCaseBody">
+
+        <!-- Why flagged intro -->
+        <div style="font-size:12.5px;color:var(--text-muted);line-height:1.7;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);border-left:3px solid var(--red);">
+          <strong style="color:var(--red)">Why Aliaga was flagged as a theft suspect:</strong><br>
+          SmartGrid Sentinel's AI ensemble detected a <strong>constellation of 5 concurrent anomalies</strong> in Aliaga's electricity
+          usage data — each individually suspicious, but together forming an unmistakable pattern of active meter bypass.
+          The allegation is based entirely on <strong>measured electrical parameters</strong>, not circumstantial evidence.
+          Load the parameters below to see the full AI analysis, or scroll down to review the key evidence.
+        </div>
+
+        <!-- Measured usage stats grid -->
+        <div>
+          <div class="aliaga-section-title">&#x1F4CA; Aliaga's Measured Electricity Usage (Last 30 Days)</div>
+          <div class="aliaga-stats-grid">
+            <div class="aliaga-stat-card flagged">
+              <div class="aliaga-stat-label">Avg kWh — Last 7 Days</div>
+              <div class="aliaga-stat-val red">9.2</div>
+              <div class="aliaga-stat-norm">Was: 84.6 kWh/day (baseline)</div>
+            </div>
+            <div class="aliaga-stat-card flagged">
+              <div class="aliaga-stat-label">Consumption Drop vs Baseline</div>
+              <div class="aliaga-stat-val red">89%</div>
+              <div class="aliaga-stat-norm">Normal seasonal variation: &lt;10%</div>
+            </div>
+            <div class="aliaga-stat-card flagged">
+              <div class="aliaga-stat-label">Load vs Contracted Ratio</div>
+              <div class="aliaga-stat-val red">11%</div>
+              <div class="aliaga-stat-norm">Normal range: 50—130%</div>
+            </div>
+            <div class="aliaga-stat-card flagged">
+              <div class="aliaga-stat-label">Night-time Current Ratio</div>
+              <div class="aliaga-stat-val red">76%</div>
+              <div class="aliaga-stat-norm">Normal residential: 10—25%</div>
+            </div>
+            <div class="aliaga-stat-card flagged">
+              <div class="aliaga-stat-label">V/I Mismatch Index</div>
+              <div class="aliaga-stat-val red">0.88</div>
+              <div class="aliaga-stat-norm">Normal: &lt; 0.10 (Ohm's Law)</div>
+            </div>
+            <div class="aliaga-stat-card warn">
+              <div class="aliaga-stat-label">Transformer Loss Share</div>
+              <div class="aliaga-stat-val orange">58%</div>
+              <div class="aliaga-stat-norm">Normal: &lt; 3% per consumer</div>
+            </div>
+            <div class="aliaga-stat-card flagged">
+              <div class="aliaga-stat-label">Avg Power Factor</div>
+              <div class="aliaga-stat-val red">0.57</div>
+              <div class="aliaga-stat-norm">Healthy threshold: ≥ 0.90</div>
+            </div>
+            <div class="aliaga-stat-card flagged">
+              <div class="aliaga-stat-label">Power Factor Std Deviation</div>
+              <div class="aliaga-stat-val red">0.28</div>
+              <div class="aliaga-stat-norm">Normal: &lt; 0.05 (stable)</div>
+            </div>
+            <div class="aliaga-stat-card ok">
+              <div class="aliaga-stat-label">Ensemble Risk Score</div>
+              <div class="aliaga-stat-val red">94 / 100</div>
+              <div class="aliaga-stat-norm">Threshold for allegation: ≥ 75</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Evidence timeline -->
+        <div>
+          <div class="aliaga-section-title">&#x1F5D3; Detection Timeline — How the Case Built Up</div>
+          <div class="aliaga-timeline">
+            <div class="aliaga-timeline-item">
+              <div class="aliaga-tl-dot yellow">&#x1F4C9;</div>
+              <div class="aliaga-tl-content">
+                <div class="aliaga-tl-date">June 2026 — Month 1</div>
+                <div class="aliaga-tl-text">First anomaly flagged: Aliaga's 7-day average consumption dropped from <strong>84.6 kWh/day</strong> to <strong>61 kWh/day</strong> — a 28% drop with no reported household change. Meter placed on 30-day watch list.</div>
+              </div>
+            </div>
+            <div class="aliaga-timeline-item">
+              <div class="aliaga-tl-dot orange">&#x26A1;</div>
+              <div class="aliaga-tl-content">
+                <div class="aliaga-tl-date">July 2026 — Month 2</div>
+                <div class="aliaga-tl-text">Night-time current ratio spiked to <strong>76%</strong> (from a baseline of 18%). AI flagged this as consistent with an unmetered load tap operating after 10 PM — likely industrial equipment or illegal irrigation pump. V/I mismatch index rose to <strong>0.88</strong>, indicating a shunt was installed around the meter's current transformer.</div>
+              </div>
+            </div>
+            <div class="aliaga-timeline-item">
+              <div class="aliaga-tl-dot red">&#x1F6A8;</div>
+              <div class="aliaga-tl-content">
+                <div class="aliaga-tl-date">August 2026 — Allegation Filed</div>
+                <div class="aliaga-tl-text">Consumption collapsed to <strong>9.2 kWh/day</strong> (89% below baseline). Transformer loss share hit <strong>58%</strong> — Aliaga's feeder was contributing 58% of all unexplained transformer energy loss in Zone 7-B. Power factor degraded to <strong>0.57</strong> with extreme fluctuation (std dev 0.28), confirming active meter signal manipulation. AI ensemble scored <strong>94/100</strong>. Formal theft allegation raised. Field inspection team dispatched.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Plain-language summary -->
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.7;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);border-left:3px solid var(--purple);">
+          <strong style="color:var(--purple)">Plain-language summary of the allegation:</strong><br>
+          Aliaga's meter is recording only <strong>9.2 kWh/day</strong> while their transformer feeder shows they are actually consuming
+          an estimated <strong>80—90 kWh/day</strong>. The gap — approximately <strong>75 kWh/day or ~2,250 kWh/month</strong> — is being
+          drawn through a bypass shunt that was installed around the current transformer, causing the meter to under-count.
+          The unusually high night-time current (76% of daily total) indicates a large unauthorized load (possibly an agricultural
+          pump or industrial motor) operating outside of normal hours to avoid detection. Aliaga's account is responsible for
+          <strong>58% of Feeder F-23's total unexplained transformer loss</strong> — making them the primary theft source on the feeder.
+        </div>
+
+        <!-- Load into simulator CTA -->
+        <button class="aliaga-load-btn" onclick="applyPreset('aliaga')">
+          &#x1F9EA; Load Aliaga's Parameters into Simulator — See Full AI Analysis
+        </button>
+      </div>
+    </div>
+
+    <!-- Main 2-col layout -->
+    <div class="sim-layout">
+
+      <!-- LEFT: Controls -->
+      <div style="display:flex;flex-direction:column;gap:12px;">
+
+        <!-- Energy Consumption Group -->
+        <div class="panel">
+          <div class="panel-title">Energy Consumption Signals</div>
+
+          <div class="slider-group" title="Average daily consumption in the most recent week. Theft often causes a sudden drop.">
+            <div class="slider-header">
+              <span class="slider-label">Avg kWh — Last 7 Days</span>
+              <span class="slider-val" id="val-kwh7">18.5</span>
+            </div>
+            <input type="range" id="sl-kwh7" min="0" max="300" step="0.5" value="18.5"
+              oninput="onSlider('kwh7',this.value,'%.1f')" />
+          </div>
+
+          <div class="slider-group" title="Historical baseline. Big gap vs 7-day avg signals a bypass was installed recently.">
+            <div class="slider-header">
+              <span class="slider-label">Avg kWh — Prior 30 Days (Baseline)</span>
+              <span class="slider-val" id="val-kwh30">19.0</span>
+            </div>
+            <input type="range" id="sl-kwh30" min="0" max="300" step="0.5" value="19.0"
+              oninput="onSlider('kwh30',this.value,'%.1f')" />
+          </div>
+
+          <div class="slider-group" title="Fraction dropped: 0.45 = 45% drop vs baseline. Values above 0.35 are High Risk.">
+            <div class="slider-header">
+              <span class="slider-label">Recent vs Baseline % Drop</span>
+              <span class="slider-val" id="val-drop">0.03</span>
+            </div>
+            <input type="range" id="sl-drop" min="0" max="1" step="0.01" value="0.03"
+              oninput="onSlider('drop',this.value,'%.2f')" />
+          </div>
+
+          <div class="slider-group" title="Actual load ÷ contracted load. Values below 0.5 with unchanged lifestyle = theft.">
+            <div class="slider-header">
+              <span class="slider-label">Load vs Contracted Ratio</span>
+              <span class="slider-val" id="val-load">0.14</span>
+            </div>
+            <input type="range" id="sl-load" min="0" max="2" step="0.01" value="0.14"
+              oninput="onSlider('load',this.value,'%.2f')" />
+          </div>
+        </div>
+
+        <!-- Electrical Quality Group -->
+        <div class="panel">
+          <div class="panel-title orange">Electrical Quality Signals</div>
+
+          <div class="slider-group" title="Night current / total current. Suspiciously high at night = illegal load tap.">
+            <div class="slider-header">
+              <span class="slider-label">Night-time Current Ratio</span>
+              <span class="slider-val" id="val-night">0.18</span>
+            </div>
+            <input type="range" id="sl-night" min="0" max="1.5" step="0.01" value="0.18"
+              oninput="onSlider('night',this.value,'%.2f')" />
+          </div>
+
+          <div class="slider-group" title="Anomaly index (0—1). High = V and I relationship broken — shunt/bypass signature.">
+            <div class="slider-header">
+              <span class="slider-label">Voltage / Current Mismatch Index</span>
+              <span class="slider-val" id="val-vmatch">0.04</span>
+            </div>
+            <input type="range" id="sl-vmatch" min="0" max="1" step="0.01" value="0.04"
+              oninput="onSlider('vmatch',this.value,'%.2f')" />
+          </div>
+
+          <div class="slider-group" title="Healthy ≥ 0.90. Low PF with unchanged load = inductive bypass or meter manipulation.">
+            <div class="slider-header">
+              <span class="slider-label">Avg Power Factor</span>
+              <span class="slider-val" id="val-pf">0.94</span>
+            </div>
+            <input type="range" id="sl-pf" min="0.3" max="1" step="0.01" value="0.94"
+              oninput="onSlider('pf',this.value,'%.2f')" />
+          </div>
+
+          <div class="slider-group" title="Low = very stable (normal). High = PF jumping around = tampered meter signal.">
+            <div class="slider-header">
+              <span class="slider-label">Power Factor Std Deviation</span>
+              <span class="slider-val" id="val-pfstd">0.020</span>
+            </div>
+            <input type="range" id="sl-pfstd" min="0" max="0.5" step="0.005" value="0.02"
+              oninput="onSlider('pfstd',this.value,'%.3f')" />
+          </div>
+
+          <div class="slider-group" title="Consumer's share of unexplained transformer loss. High = theft on the transformer feeder.">
+            <div class="slider-header">
+              <span class="slider-label">Transformer Loss Share</span>
+              <span class="slider-val" id="val-txloss">0.04</span>
+            </div>
+            <input type="range" id="sl-txloss" min="0" max="0.8" step="0.01" value="0.04"
+              oninput="onSlider('txloss',this.value,'%.2f')" />
+          </div>
+        </div>
+
+        <!-- Run button -->
+        <button class="run-btn" id="runBtn" onclick="runSimulation(true)">
+          <span id="runBtnIcon">&#x26A1;</span>
+          <span id="runBtnText">Run Simulation</span>
+        </button>
+
+        <!-- Auto-run toggle -->
+        <div style="display:flex;align-items:center;gap:10px;justify-content:center;font-size:12px;color:var(--text-muted);">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="autoRun" checked style="accent-color:var(--purple);width:14px;height:14px;cursor:pointer;"/>
+            Auto-run on slider change (300 ms debounce)
+          </label>
+        </div>
+
+        <!-- Live 9-Signal Fingerprint Radar -->
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div class="panel-title" style="margin:0;border:none;padding:0;">Signal Fingerprint Radar</div>
+            <span id="radarBandTag" style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:var(--blue);">LIVE 9-AXIS</span>
+          </div>
+          <div style="height:1px;background:var(--border);margin-bottom:8px;"></div>
+          <div class="radar-wrap" id="signalRadarBox"></div>
+        </div>
+
+        <!-- Feature values -->
+        <div class="panel">
+          <div class="panel-title">Feature Values Sent to Model</div>
+          <div id="featureTable">
+            <div style="text-align:center;color:var(--text-dim);padding:12px;font-size:12px;">Awaiting simulation…</div>
+          </div>
+        </div>
+
+        <!-- History log -->
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div class="panel-title" style="margin:0;border:none;padding:0;">Simulation History</div>
+            <button class="btn-outline" onclick="clearHistory()" style="font-size:10px;padding:3px 9px;width:auto;">Clear</button>
+          </div>
+          <div style="height:1px;background:var(--border);margin-bottom:8px;"></div>
+          <div id="historyLog" style="display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto;">
+            <div style="text-align:center;color:var(--text-dim);padding:12px;font-size:12px;">No runs yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Results -->
+      <div class="result-panel">
+
+        <!-- Score Gauge -->
+        <div class="gauge-wrap" id="gaugeWrap">
+          <div class="gauge-glow" id="gaugeGlow"></div>
+          <div class="gauge-svg-wrap">
+            <svg viewBox="0 0 200 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Track arc -->
+              <path id="gaugeTrack"
+                d="M 18,100 A 82,82 0 0,1 182,100"
+                stroke="#1a2b3d" stroke-width="14" stroke-linecap="round" fill="none"/>
+              <!-- Fill arc -->
+              <path id="gaugeFill"
+                d="M 18,100 A 82,82 0 0,1 182,100"
+                stroke="#4ab3f5" stroke-width="14" stroke-linecap="round" fill="none"
+                stroke-dasharray="257" stroke-dashoffset="257"
+                style="transition: stroke-dashoffset .7s cubic-bezier(.4,0,.2,1), stroke .5s;"/>
+              <!-- Needle markers -->
+              <circle cx="18"  cy="100" r="3" fill="#1a2b3d"/>
+              <circle cx="182" cy="100" r="3" fill="#1a2b3d"/>
+              <!-- Zone markers -->
+              <circle cx="100" cy="18"  r="2.5" fill="#f5c842" opacity=".5"/>
+              <circle cx="156" cy="38"  r="2.5" fill="#f5823a" opacity=".5"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-score" id="gaugeScore">—</div>
+              <div class="gauge-label">ENSEMBLE SCORE</div>
+            </div>
+          </div>
+          <div class="gauge-band" id="gaugeBand">Awaiting Input</div>
+          <div id="gaugeSpinner" style="margin-top:8px;display:none;"><span class="spinner"></span></div>
+        </div>
+
+        <!-- Status Banner -->
+        <div class="status-banner normal" id="statusBanner">
+          <div class="status-banner-icon" id="statusIcon">&#x2705;</div>
+          <div>
+            <div class="status-banner-title" id="statusTitle">Normal Consumer</div>
+            <div class="status-banner-sub" id="statusSub">No theft indicators detected. Consumption pattern is within normal bounds.</div>
+          </div>
+        </div>
+
+        <!-- Day Thief vs Night Thief Schedule Classifier -->
+        <div id="simScheduleBox"></div>
+
+        <!-- Per-Model Scores -->
+        <div class="panel">
+          <div class="panel-title">Per-Model Breakdown</div>
+          <div>
+            <div class="model-bar-row">
+              <div class="model-bar-name">RF</div>
+              <div class="model-bar-track"><div class="model-bar-fill" id="bar-rf" style="width:0%;background:var(--blue)"></div></div>
+              <div class="model-bar-score" id="score-rf" style="color:var(--blue)">—</div>
+            </div>
+            <div class="model-bar-row">
+              <div class="model-bar-name">GBM/XGB</div>
+              <div class="model-bar-track"><div class="model-bar-fill" id="bar-xgb" style="width:0%;background:var(--purple)"></div></div>
+              <div class="model-bar-score" id="score-xgb" style="color:var(--purple)">—</div>
+            </div>
+            <div class="model-bar-row">
+              <div class="model-bar-name">AutoEnc</div>
+              <div class="model-bar-track"><div class="model-bar-fill" id="bar-ae" style="width:0%;background:var(--orange)"></div></div>
+              <div class="model-bar-score" id="score-ae" style="color:var(--orange)">—</div>
+            </div>
+          </div>
+          <div style="font-size:10.5px;color:var(--text-dim);text-align:center;padding-top:4px;">
+            RF 35% + GBM 35% + Autoencoder 30% = Ensemble Score
+          </div>
+        </div>
+
+        <!-- Allegation Report -->
+        <div class="allegation-panel" id="allegationPanel">
+          <div class="allegation-header">
+            <div class="panel-title red" style="margin:0">&#x1F4C9; Allegation Report</div>
+            <div class="allegation-stamp cleared" id="allegationStamp">⚖️ No Charges</div>
+          </div>
+          <div class="allegation-intro" id="allegationIntro">
+            Run a simulation to generate a formal allegation report. Each suspicious electricity usage
+            behaviour will be listed with a plain-language explanation of why it signals theft.
+          </div>
+          <div class="charge-list" id="chargeList"></div>
+          <!-- Usage comparison bars -->
+          <div class="usage-comparison" id="usageComparison" style="display:none">
+            <div class="usage-comp-title">&#x1F4CA; Usage vs Expected Comparison</div>
+            <div class="usage-comp-row">
+              <div class="usage-comp-lbl">Recent 7-day avg</div>
+              <div class="usage-comp-bar-wrap">
+                <div class="usage-comp-track">
+                  <div class="usage-comp-expected" id="ucBarExpected" style="width:100%"></div>
+                  <div class="usage-comp-actual"   id="ucBarActual"   style="width:100%"></div>
+                </div>
+              </div>
+              <div class="usage-comp-val" id="ucValActual">—</div>
+            </div>
+            <div class="usage-comp-row">
+              <div class="usage-comp-lbl">30-day baseline</div>
+              <div class="usage-comp-bar-wrap">
+                <div class="usage-comp-track">
+                  <div class="usage-comp-expected" style="width:100%"></div>
+                  <div class="usage-comp-actual" id="ucBar30" style="width:100%;background:var(--green);opacity:.55"></div>
+                </div>
+              </div>
+              <div class="usage-comp-val" id="ucVal30" style="color:var(--green)">—</div>
+            </div>
+            <div id="ucDropNote" style="font-size:11px;color:var(--text-dim);margin-top:6px;"></div>
+          </div>
+          <div class="allegation-footer">
+            <span>⚖️</span>
+            <span id="allegationFooter">This report is generated by the SmartGrid Sentinel AI system and is
+            intended for internal review only. All flagged parameters require field inspection before
+            any legal action is initiated.</span>
+          </div>
+        </div>
+
+        <!-- AI Explanation -->
+        <div class="panel" id="explPanel">
+          <div class="panel-title red">AI Raw Explanation</div>
+          <div id="explList" style="display:flex;flex-direction:column;">
+            <div style="text-align:center;color:var(--text-dim);padding:16px;font-size:12px;">Run a simulation to see explanation.</div>
+          </div>
+        </div>
+
+        <!-- Groq AI FIR Report & Investigation Chat -->
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div class="panel-title cyan" style="margin:0;border:none;padding:0;">🤖 Groq AI Investigator Copilot</div>
+            <span id="groqStatusBadge" style="font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--green)">CHECKING…</span>
+          </div>
+          <div style="height:1px;background:var(--border);margin-bottom:10px;"></div>
+          <button class="btn-primary" id="groqReportBtn" onclick="generateGroqReport()" style="margin-bottom:8px;">📄 Generate Formal FIR Investigation Report (Groq AI)</button>
+          <button class="btn-outline" id="simDossierBtn" onclick="printSimulatedDossier()" style="margin-bottom:10px;">🖨️ Export Printable FIR Dossier</button>
+          <div id="groqReportBox" style="display:none;max-height:460px;overflow-y:auto;padding:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;font-size:12px;line-height:1.6;margin-bottom:10px;"></div>
+
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Ask AI Investigator</div>
+          <div id="chatLog" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;padding:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;margin-bottom:8px;font-size:12px;">
+            <div style="color:var(--text-dim)">Ask anything about the simulated meter readings, theft method, or next inspection steps…</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="chatInput" placeholder="e.g. What theft method does this pattern indicate?" onkeydown="if(event.key==='Enter') sendAiChat()" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:7px 10px;color:var(--text);font-size:12px;outline:none;"/>
+            <button class="btn-outline" id="chatSendBtn" onclick="sendAiChat()">Send</button>
+          </div>
+        </div>
+
+      </div><!-- end result-panel -->
+    </div><!-- end sim-layout -->
+
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   SmartGrid Sentinel — Simulation Lab
+   ════════════════════════════════════════════════════════════════════ */
+
+const FEATURE_META = {
+  kwh7:   { key: 'avg_kwh_7d',                  label: 'Avg kWh 7d',            max: 300, dec: 1 },
+  kwh30:  { key: 'avg_kwh_prior_30d',            label: 'Avg kWh 30d (base)',    max: 300, dec: 1 },
+  drop:   { key: 'pct_drop_recent_vs_baseline',  label: 'Recent Drop %',         max: 1,   dec: 2 },
+  load:   { key: 'load_vs_contracted_ratio',     label: 'Load/Contracted',       max: 2,   dec: 2 },
+  night:  { key: 'night_current_ratio',          label: 'Night Current Ratio',   max: 1.5, dec: 2 },
+  vmatch: { key: 'voltage_current_mismatch',     label: 'V/I Mismatch',          max: 1,   dec: 2 },
+  pf:     { key: 'power_factor_avg',             label: 'Avg Power Factor',      max: 1,   dec: 2 },
+  pfstd:  { key: 'power_factor_std',             label: 'PF Std Dev',            max: 0.5, dec: 3 },
+  txloss: { key: 'transformer_loss_share',       label: 'TX Loss Share',         max: 0.8, dec: 2 },
+};
+
+const PRESETS = {
+  normal:     { kwh7:18.5, kwh30:19.0, drop:0.03, load:0.14, night:0.18, vmatch:0.04, pf:0.94, pfstd:0.02, txloss:0.04 },
+  suspicious: { kwh7:12.5, kwh30:19.5, drop:0.34, load:0.13, night:0.33, vmatch:0.13, pf:0.85, pfstd:0.05, txloss:0.06 },
+  high:       { kwh7:16.0, kwh30:19.5, drop:0.16, load:0.13, night:0.34, vmatch:0.14, pf:0.86, pfstd:0.05, txloss:0.07 },
+  critical:   { kwh7: 8,   kwh30:85,   drop:0.91, load:0.10, night:0.78, vmatch:0.90, pf:0.55, pfstd:0.30, txloss:0.60 },
+  nighttime:  { kwh7:60,   kwh30:76,   drop:0.21, load:0.72, night:0.70, vmatch:0.30, pf:0.85, pfstd:0.10, txloss:0.08 },
+  powerfactor:{ kwh7:70,   kwh30:73,   drop:0.05, load:0.90, night:0.22, vmatch:0.40, pf:0.52, pfstd:0.35, txloss:0.05 },
+  // Aliaga (#ALG-4471) — real measured parameters from Zone 7-B, Feeder F-23
+  aliaga:     { kwh7:9.2,  kwh30:84.6, drop:0.89, load:0.11, night:0.76, vmatch:0.88, pf:0.57, pfstd:0.28, txloss:0.58 },
+};
+
+let debounceTimer = null;
+let simHistory = [];
+let lastSimData = null;
+let lastSimReportRaw = '';
+let aiChatHistory = [];
+let aiChatBusy = false;
+
+// ───────── Slider helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function onSlider(key, rawVal, fmt) {
+  const val = parseFloat(rawVal);
+  // show formatted
+  const fmtStr = fmt === '%.1f' ? val.toFixed(1)
+               : fmt === '%.2f' ? val.toFixed(2)
+               : val.toFixed(3);
+  document.getElementById(`val-${key}`).textContent = fmtStr;
+
+  // colour the thumb track fill
+  const sl = document.getElementById(`sl-${key}`);
+  const meta = FEATURE_META[key];
+  const pct = (val / meta.max) * 100;
+  sl.style.background = `linear-gradient(to right, var(--blue) ${pct}%, var(--border) ${pct}%)`;
+
+  renderSignalRadar(getFeatures());
+
+  if (document.getElementById('autoRun').checked) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => runSimulation(false), 300);
+  }
+}
+
+function syncSlidersToValues(map) {
+  Object.entries(map).forEach(([k, v]) => {
+    const sl = document.getElementById(`sl-${k}`);
+    if (!sl) return;
+    sl.value = v;
+    const meta = FEATURE_META[k];
+    document.getElementById(`val-${k}`).textContent = Number(v).toFixed(meta.dec ?? 2);
+    const pct = (v / meta.max) * 100;
+    sl.style.background = `linear-gradient(to right, var(--blue) ${pct}%, var(--border) ${pct}%)`;
+  });
+  renderSignalRadar(getFeatures());
+}
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return;
+  syncSlidersToValues(p);
+  runSimulation(true);
+}
+
+// ───────── Read current feature values ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function getFeatures() {
+  return {
+    avg_kwh_7d:                  parseFloat(document.getElementById('sl-kwh7').value),
+    avg_kwh_prior_30d:           parseFloat(document.getElementById('sl-kwh30').value),
+    pct_drop_recent_vs_baseline: parseFloat(document.getElementById('sl-drop').value),
+    load_vs_contracted_ratio:    parseFloat(document.getElementById('sl-load').value),
+    night_current_ratio:         parseFloat(document.getElementById('sl-night').value),
+    voltage_current_mismatch:    parseFloat(document.getElementById('sl-vmatch').value),
+    power_factor_avg:            parseFloat(document.getElementById('sl-pf').value),
+    power_factor_std:            parseFloat(document.getElementById('sl-pfstd').value),
+    transformer_loss_share:      parseFloat(document.getElementById('sl-txloss').value),
+  };
+}
+
+// ───────── Main simulation runner ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+let running = false;
+async function runSimulation(manual = false) {
+  if (running) return;
+  running = true;
+
+  const btn = document.getElementById('runBtn');
+  const spinner = document.getElementById('gaugeSpinner');
+  btn.disabled = true;
+  document.getElementById('runBtnIcon').textContent = '⏳';
+  document.getElementById('runBtnText').textContent  = 'Running…';
+  spinner.style.display = 'flex';
+
+  const features = getFeatures();
+
+  try {
+    const resp = await fetch(`${API}/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(features),
+    });
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || 'API error');
+    }
+    const data = await resp.json();
+    renderResult(data);
+    addToHistory(data);
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    running = false;
+    btn.disabled = false;
+    document.getElementById('runBtnIcon').innerHTML   = '&#x26A1;';
+    document.getElementById('runBtnText').textContent  = 'Run Simulation';
+    spinner.style.display = 'none';
+  }
+}
+
+// ───────── Band → colour mapping ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const BAND_CSS = {
+  Normal:     { color: 'var(--green)',  glow: 'rgba(46,232,154,.12)',  cls: 'normal',    icon: '&#x2705;', title: 'Normal Consumer',       sub: 'No theft indicators detected. Consumption pattern is within normal bounds.' },
+  Suspicious: { color: 'var(--yellow)', glow: 'rgba(245,200,66,.12)',  cls: 'suspicious', icon: '&#x26A0;&#xFE0F;', title: 'Suspicious Pattern',     sub: 'One or more anomalies detected. Recommend scheduling a meter inspection.' },
+  'High Risk':{ color: 'var(--orange)', glow: 'rgba(245,130,58,.14)',  cls: 'high',      icon: '&#x1F534;', title: 'High Risk Theft Detected',sub: 'Strong theft signals across multiple features. Immediate field inspection recommended.' },
+  Critical:   { color: 'var(--red)',    glow: 'rgba(245,66,97,.14)',   cls: 'critical',  icon: '&#x1F6A8;', title: 'CRITICAL — Active Bypass', sub: 'Extreme anomalies across all channels. Direct meter bypass or illegal tap likely in progress.' },
+};
+
+// ───────── Render result ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function renderResult(data) {
+  lastSimData = data;
+  const score = Math.round(data.ensemble_score);
+  const band  = data.risk_band;
+  const bc    = BAND_CSS[band] || BAND_CSS['Normal'];
+
+  // Gauge score
+  const gaugeEl  = document.getElementById('gaugeScore');
+  const bandEl   = document.getElementById('gaugeBand');
+  const gaugeFill= document.getElementById('gaugeFill');
+  const gaugeWrap= document.getElementById('gaugeWrap');
+  const gaugeGlow= document.getElementById('gaugeGlow');
+
+  animateNum(gaugeEl, parseInt(gaugeEl.textContent) || 0, score);
+  bandEl.textContent = band;
+
+  // Arc: total arc length ≈ 257px (half circle r=82)
+  const arcLen = 257;
+  const offset = arcLen - (score / 100) * arcLen;
+  gaugeFill.style.strokeDashoffset = offset;
+  gaugeFill.style.stroke           = bc.color;
+  gaugeEl.style.color              = bc.color;
+  bandEl.style.color               = bc.color;
+
+  // Glow & top border
+  gaugeGlow.style.background = `radial-gradient(ellipse, ${bc.glow}, transparent 70%)`;
+  gaugeWrap.style.setProperty('--gauge-color', bc.color);
+  gaugeWrap.style.setProperty('--gauge-glow', bc.glow);
+
+  // Detecting animation for Critical
+  gaugeWrap.classList.toggle('detecting', band === 'Critical');
+
+  // Status banner
+  const banner = document.getElementById('statusBanner');
+  banner.className = `status-banner ${bc.cls}`;
+  document.getElementById('statusIcon').innerHTML    = bc.icon;
+  document.getElementById('statusTitle').textContent = bc.title;
+  document.getElementById('statusSub').textContent   = bc.sub;
+
+  // Day vs Night schedule card
+  const simSchedEl = document.getElementById('simScheduleBox');
+  if (simSchedEl) {
+    simSchedEl.innerHTML = buildDayNightScheduleCard(data);
+  }
+
+  // Model bars
+  setModelBar('rf',  Math.round(data.rf_score),           bc.color);
+  setModelBar('xgb', Math.round(data.xgb_score),          bc.color);
+  setModelBar('ae',  Math.round(data.autoencoder_score),   bc.color);
+
+  // Explanation
+  const explList = document.getElementById('explList');
+  const expls = data.explanation || [];
+  if (expls.length === 0) {
+    explList.innerHTML = '<div style="text-align:center;color:var(--text-dim);font-size:12px;padding:10px;">No anomalies flagged — pattern looks normal.</div>';
+  } else {
+    explList.innerHTML = expls.map((e, i) => `
+      <div class="expl-item" style="animation-delay:${i*60}ms">
+        <span class="expl-icon">${iconForExpl(e)}</span>
+        <span>${e}</span>
+      </div>`).join('');
+  }
+
+  // Feature table + Signal Radar
+  renderFeatureTable(data.features, score);
+  renderSignalRadar(data.features || getFeatures(), bc.color, band);
+
+  // Allegation report
+  buildAllegationReport(data.features, score, band);
+}
+
+const RADAR_SHORT_LABELS = ['kWh7', 'Base', 'Drop', 'Load', 'Night', 'V/I', 'PF', 'PFσ', 'TX'];
+function renderSignalRadar(features, color = 'var(--blue)', bandLabel = 'LIVE 9-AXIS') {
+  const box = document.getElementById('signalRadarBox');
+  if (!box || !features) return;
+  const cx = 135, cy = 104, R = 68;
+  const entries = Object.values(FEATURE_META);
+  const N = entries.length;
+
+  const rings = [0.33, 0.66, 1.0].map(f => {
+    const pts = entries.map((_, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / N;
+      return `${(cx + R * f * Math.cos(a)).toFixed(1)},${(cy + R * f * Math.sin(a)).toFixed(1)}`;
+    }).join(' ');
+    return `<polygon points="${pts}" fill="none" stroke="var(--border-2)" stroke-width="0.9" stroke-dasharray="${f < 1 ? '3,3' : ''}"/>`;
+  }).join('');
+
+  const axes = entries.map((meta, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / N;
+    const x2 = cx + R * Math.cos(a);
+    const y2 = cy + R * Math.sin(a);
+    const lx = cx + (R + 17) * Math.cos(a);
+    const ly = cy + (R + 15) * Math.sin(a);
+    const cosA = Math.cos(a);
+    const anchor = cosA > 0.25 ? 'start' : cosA < -0.25 ? 'end' : 'middle';
+    return `
+      <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>
+      <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" fill="var(--text-muted)" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700">${RADAR_SHORT_LABELS[i]}</text>`;
+  }).join('');
+
+  const polyPts = [];
+  const dots = entries.map((meta, i) => {
+    const raw = Number(features[meta.key] ?? 0);
+    const norm = Math.max(0.08, Math.min(1, raw / meta.max));
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / N;
+    const px = cx + R * norm * Math.cos(a);
+    const py = cy + R * norm * Math.sin(a);
+    polyPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.2" fill="${color}" stroke="var(--surface)" stroke-width="1.2"><title>${meta.label}: ${raw}</title></circle>`;
+  }).join('');
+
+  box.innerHTML = `
+    <svg viewBox="0 0 270 212" width="100%" style="max-width:290px;display:block;" role="img" aria-label="9-Signal Electrical Radar">
+      ${rings}
+      ${axes}
+      <polygon points="${polyPts.join(' ')}" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+      ${dots}
+    </svg>`;
+  const tag = document.getElementById('radarBandTag');
+  if (tag) {
+    tag.textContent = String(bandLabel).toUpperCase();
+    tag.style.color = color;
+  }
+}
+
+function iconForExpl(txt) {
+  const t = txt.toLowerCase();
+  if (t.includes('drop') || t.includes('kwh'))   return '&#x1F4C9;';
+  if (t.includes('night'))                        return '&#x1F319;';
+  if (t.includes('power factor'))                 return '&#x26A1;';
+  if (t.includes('mismatch') || t.includes('v/i'))return '&#x1F4E1;';
+  if (t.includes('transformer'))                  return '&#x1F527;';
+  if (t.includes('load'))                         return '&#x1F50C;';
+  return '&#x26A0;&#xFE0F;';
+}
+
+function setModelBar(id, score, color) {
+  document.getElementById(`bar-${id}`).style.width = `${score}%`;
+  document.getElementById(`bar-${id}`).style.background = color;
+  const el = document.getElementById(`score-${id}`);
+  el.textContent = score;
+  el.style.color = color;
+}
+
+function renderFeatureTable(features, ensScore) {
+  if (!features) return;
+  const rows = Object.entries(FEATURE_META).map(([key, meta]) => {
+    const val = features[meta.key];
+    if (val === undefined) return '';
+    const pct = Math.min(100, (val / meta.max) * 100);
+    const fmtVal = val < 1 ? val.toFixed(val < 0.01 ? 4 : 2) : val.toFixed(1);
+    return `
+    <div class="feature-row">
+      <div class="feature-name">${meta.label}</div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" style="width:${pct}%"></div></div>
+      <div class="feature-num">${fmtVal}</div>
+    </div>`;
+  });
+  document.getElementById('featureTable').innerHTML = rows.join('');
+}
+
+// ───────── Allegation report builder ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function buildAllegationReport(features, score, band) {
+  if (!features) return;
+
+  const f = features;
+  const charges = [];
+
+  // ────── Charge 1: Consumption Drop ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  const drop = f.pct_drop_recent_vs_baseline || 0;
+  if (drop >= 0.15) {
+    const pct = Math.round(drop * 100);
+    const sev = drop >= 0.6 ? 'CRITICAL' : drop >= 0.35 ? 'HIGH' : 'MEDIUM';
+    charges.push({
+      icon: '&#x1F4C9;',
+      cls: sev === 'CRITICAL' ? 'critical-charge' : sev === 'HIGH' ? 'high-charge' : 'medium-charge',
+      severity: sev,
+      title: `Unexplained ${pct}% Drop in Electricity Consumption`,
+      detail: `This consumer's meter registered an average of <strong>${f.avg_kwh_7d.toFixed(1)} kWh/day</strong> in the last 7 days, ` +
+        `compared to their established baseline of <strong>${f.avg_kwh_prior_30d.toFixed(1)} kWh/day</strong> over the prior 30 days — ` +
+        `a drop of <strong>${pct}%</strong>. A sudden, sustained drop of this magnitude without any reported change in ` +
+        `household occupancy, season, or appliances is a primary indicator of meter bypass or illegal diversion. ` +
+        `Normal seasonal variation is typically &lt;10%.`,
+      reading: `Actual: ${f.avg_kwh_7d.toFixed(1)} kWh/day | Baseline: ${f.avg_kwh_prior_30d.toFixed(1)} kWh/day | Drop: ${pct}%`,
+    });
+  }
+
+  // ────── Charge 2: Night-time Current Anomaly ────────────────────────────────────────────────────────────────────────────────────
+  const night = f.night_current_ratio || 0;
+  if (night >= 0.35) {
+    const sev = night >= 0.65 ? 'CRITICAL' : night >= 0.45 ? 'HIGH' : 'MEDIUM';
+    charges.push({
+      icon: '&#x1F319;',
+      cls: sev === 'CRITICAL' ? 'critical-charge' : sev === 'HIGH' ? 'high-charge' : 'medium-charge',
+      severity: sev,
+      title: `Abnormally High Night-time Current Usage`,
+      detail: `The ratio of night-time current to total 24-hour current is <strong>${(night * 100).toFixed(0)}%</strong>. ` +
+        `In legitimate residential and small commercial consumers, this ratio typically stays between 10—25%. ` +
+        `A value of ${(night * 100).toFixed(0)}% indicates significant electrical load is being drawn during late-night hours ` +
+        `(10 PM — 6 AM) when the legitimate premises is likely unoccupied or minimally active. ` +
+        `This pattern is consistent with an <strong>illegal hook-up</strong> that bypasses the meter and ` +
+        `draws power for unauthorized activities (e.g., industrial equipment, cryptocurrency mining, irrigation pumps).`,
+      reading: `Night ratio: ${(night * 100).toFixed(0)}% | Normal range: 10—25%`,
+    });
+  }
+
+  // ────── Charge 3: Voltage/Current Mismatch ──────────────────────────────────────────────────────────────────────────────────────────
+  const vmatch = f.voltage_current_mismatch || 0;
+  if (vmatch >= 0.20) {
+    const sev = vmatch >= 0.65 ? 'CRITICAL' : vmatch >= 0.35 ? 'HIGH' : 'MEDIUM';
+    charges.push({
+      icon: '&#x26A1;',
+      cls: sev === 'CRITICAL' ? 'critical-charge' : sev === 'HIGH' ? 'high-charge' : 'medium-charge',
+      severity: sev,
+      title: `Voltage—Current Relationship Anomaly (Bypass Signature)`,
+      detail: `The voltage—current mismatch index is <strong>${vmatch.toFixed(2)}</strong> (scale 0—1). ` +
+        `In a healthy unmodified circuit, voltage and current follow a predictable Ohm's Law relationship. ` +
+        `A mismatch score above 0.20 indicates the measured voltage and current values are <strong>inconsistent</strong> ` +
+        `with each other — a signature seen when a <strong>shunt bypass is installed</strong> around the meter, ` +
+        `or when the current transformer (CT) clamp is physically tampered with. ` +
+        `The meter continues to record voltage correctly, but current (and therefore kWh) is under-reported.`,
+      reading: `Mismatch index: ${vmatch.toFixed(2)} | Normal: < 0.10`,
+    });
+  }
+
+  // ────── Charge 4: Power Factor Degradation ──────────────────────────────────────────────────────────────────────────────────────────
+  const pf = f.power_factor_avg || 1;
+  const pfstd = f.power_factor_std || 0;
+  if (pf < 0.85 || pfstd > 0.12) {
+    const sev = (pf < 0.65 || pfstd > 0.25) ? 'CRITICAL' : (pf < 0.75 || pfstd > 0.15) ? 'HIGH' : 'MEDIUM';
+    const pfIssue = pf < 0.85;
+    const stdIssue = pfstd > 0.12;
+    charges.push({
+      icon: '&#x1F4E1;',
+      cls: sev === 'CRITICAL' ? 'critical-charge' : sev === 'HIGH' ? 'high-charge' : 'medium-charge',
+      severity: sev,
+      title: pfIssue && stdIssue
+        ? `Low & Unstable Power Factor — Meter Manipulation Detected`
+        : pfIssue
+        ? `Abnormally Low Power Factor`
+        : `Unstable Power Factor Fluctuation`,
+      detail: (pfIssue
+        ? `Average power factor is <strong>${pf.toFixed(2)}</strong>, well below the healthy threshold of 0.90. ` +
+          `A low power factor without a corresponding change in declared inductive loads (motors, compressors) ` +
+          `suggests a <strong>high-inductive illegal tap</strong> or modification of the meter's measurement circuit. `
+        : '') +
+        (stdIssue
+        ? `Power factor standard deviation is <strong>${pfstd.toFixed(3)}</strong> (normal &lt; 0.05). ` +
+          `This extreme fluctuation indicates the meter's power factor signal is being artificially ` +
+          `<strong>injected or spoofed</strong> — a known technique used to confuse smart meters into ` +
+          `under-counting reactive power consumption.`
+        : ''),
+      reading: `Avg PF: ${pf.toFixed(2)} | PF Std Dev: ${pfstd.toFixed(3)} | Normal: PF ≥ 0.90, std < 0.05`,
+    });
+  }
+
+  // ────── Charge 5: Transformer Loss Share ────────────────────────────────────────────────────────────────────────────────────────────────
+  const txloss = f.transformer_loss_share || 0;
+  if (txloss >= 0.08) {
+    const sev = txloss >= 0.40 ? 'CRITICAL' : txloss >= 0.18 ? 'HIGH' : 'MEDIUM';
+    charges.push({
+      icon: '&#x1F527;',
+      cls: sev === 'CRITICAL' ? 'critical-charge' : sev === 'HIGH' ? 'high-charge' : 'medium-charge',
+      severity: sev,
+      title: `Disproportionate Share of Unexplained Transformer Loss`,
+      detail: `This consumer accounts for <strong>${(txloss * 100).toFixed(0)}%</strong> of the unexplained ` +
+        `energy loss at their associated distribution transformer. When total energy input to a transformer ` +
+        `significantly exceeds the sum of all metered consumer outputs, the discrepancy represents ` +
+        `<strong>unaccounted-for power</strong>. A single consumer being responsible for ${(txloss * 100).toFixed(0)}% of this ` +
+        `gap strongly suggests they have made a <strong>direct connection to the transformer feeder wire</strong>, ` +
+        `drawing power that never passes through their meter. This type of theft is invisible to meter-only detection.`,
+      reading: `Loss share: ${(txloss * 100).toFixed(0)}% | Normal: < 3%`,
+    });
+  }
+
+  // ────── Charge 6: Under-utilization vs Contract ──────────────────────────────────────────────────────────────────────────────
+  const load = f.load_vs_contracted_ratio || 1;
+  if (load < 0.50) {
+    const sev = load < 0.15 ? 'CRITICAL' : load < 0.30 ? 'HIGH' : 'MEDIUM';
+    charges.push({
+      icon: '&#x1F50C;',
+      cls: sev === 'CRITICAL' ? 'critical-charge' : sev === 'HIGH' ? 'high-charge' : 'medium-charge',
+      severity: sev,
+      title: `Consumption Far Below Contracted Load Capacity`,
+      detail: `This consumer's metered load is only <strong>${(load * 100).toFixed(0)}%</strong> of their contracted ` +
+        `sanctioned load capacity. Consumers who applied for a higher contracted load (implying higher power needs) ` +
+        `but whose meters report significantly lower consumption are a red flag — it suggests the ` +
+        `<strong>excess load is being drawn through an unmetered connection</strong>. The contracted load of ` +
+        `this consumer suggests their premises has high electrical demand, making the low metered readings implausible.`,
+      reading: `Load ratio: ${(load * 100).toFixed(0)}% of contracted | Normal: 50—130%`,
+    });
+  }
+
+  // ───────── Render allegation report ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  const band2stamp = {
+    Normal:     { cls: 'cleared',  label: '⚖️ No Charges Filed' },
+    Suspicious: { cls: 'flag',     label: '⚠️ Flagged for Review' },
+    'High Risk':{ cls: 'suspect',  label: '&#x1F534; Strong Suspicion of Theft' },
+    Critical:   { cls: 'accused',  label: '&#x1F6A8; Theft Allegation Raised' },
+  };
+  const stamp = band2stamp[band] || band2stamp['Normal'];
+  document.getElementById('allegationStamp').className = `allegation-stamp ${stamp.cls}`;
+  document.getElementById('allegationStamp').textContent = stamp.label;
+
+  // Summary intro
+  const introEl = document.getElementById('allegationIntro');
+  if (charges.length === 0) {
+    introEl.innerHTML = `<strong style="color:var(--green)">&#x2705; Consumer Cleared</strong> — No statistically significant anomalies detected in the provided electricity usage data. ` +
+      `All 9 measured parameters (consumption levels, power quality, load behaviour, and transformer loss share) ` +
+      `are within normal ranges. This consumer does not currently meet the threshold for theft allegation.`;
+  } else {
+    const critCount = charges.filter(c => c.severity === 'CRITICAL').length;
+    const highCount  = charges.filter(c => c.severity === 'HIGH').length;
+    introEl.innerHTML = `The AI ensemble has identified <strong style="color:var(--red)">${charges.length} suspicious pattern${charges.length > 1 ? 's' : ''}</strong> ` +
+      `in this consumer's electricity usage data` +
+      (critCount ? `, including <strong style="color:var(--red)">${critCount} critical indicator${critCount > 1 ? 's' : ''}</strong>` : '') +
+      (highCount ? ` and <strong style="color:var(--orange)">${highCount} high-risk indicator${highCount > 1 ? 's' : ''}</strong>` : '') +
+      `. Each charge below documents the specific measurement, the normal expected value, and the legal/technical ` +
+      `basis for why this pattern is consistent with electricity theft. Risk score: <strong style="color:${score >= 75 ? 'var(--red)' : score >= 50 ? 'var(--orange)' : 'var(--yellow)'}">${score}/100</strong>.`;
+  }
+
+  // Charge cards
+  const cl = document.getElementById('chargeList');
+  if (charges.length === 0) {
+    cl.innerHTML = '';
+  } else {
+    cl.innerHTML = charges.map((c, i) => `
+      <div class="charge-card ${c.cls}" style="animation-delay:${i * 80}ms">
+        <div class="charge-icon">${c.icon}</div>
+        <div class="charge-body">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <div class="charge-title">Charge ${i + 1}: ${c.title}</div>
+            <span class="charge-severity severity-${c.severity}">${c.severity}</span>
+          </div>
+          <div class="charge-detail">${c.detail}</div>
+          <div class="charge-reading">
+            <span class="reading-label">READING:</span>
+            <span class="reading-val">${c.reading}</span>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  // Usage comparison bars
+  const ucWrap = document.getElementById('usageComparison');
+  ucWrap.style.display = 'block';
+  const base = f.avg_kwh_prior_30d || 1;
+  const actual7 = f.avg_kwh_7d || 0;
+  const pct7 = Math.min(100, (actual7 / base) * 100);
+  const dropPct = Math.round(drop * 100);
+
+  document.getElementById('ucBarExpected').style.width = '100%';
+  document.getElementById('ucBarActual').style.width   = `${pct7}%`;
+  const actualColor = actual7 < base * 0.85 ? 'var(--red)' : actual7 < base * 0.95 ? 'var(--orange)' : 'var(--green)';
+  document.getElementById('ucBarActual').style.background = actualColor;
+  document.getElementById('ucValActual').textContent = `${actual7.toFixed(1)} kWh`;
+  document.getElementById('ucValActual').style.color   = actualColor;
+  document.getElementById('ucVal30').textContent = `${base.toFixed(1)} kWh`;
+  document.getElementById('ucDropNote').innerHTML = dropPct >= 15
+    ? `⚠️ <strong style="color:${actualColor}">${dropPct}% below baseline</strong> — ${dropPct >= 50 ? 'Extreme deviation, very high probability of bypass.' : dropPct >= 30 ? 'Significant deviation, warrants inspection.' : 'Moderate deviation, monitor closely.'}`
+    : `&#x2705; Consumption within normal range of baseline (${dropPct}% deviation).`;
+
+  // Footer
+  const totalCharges = charges.length;
+  document.getElementById('allegationFooter').innerHTML = totalCharges === 0
+    ? `This report is generated by SmartGrid Sentinel AI. No theft indicators were found. ` +
+      `The consumer's usage profile matches expected behaviour for their zone and contract type.`
+    : `This report documents <strong>${totalCharges} charge${totalCharges > 1 ? 's' : ''}</strong> based on real-time AI analysis. ` +
+      `It should be reviewed by a field engineer before initiating a formal FIR or disconnection order. ` +
+      `Generated by SmartGrid Sentinel AI Ensemble v1.0 — for internal use only.`;
+}
+
+// ───────── History log ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function addToHistory(data) {
+  const now  = new Date();
+  const time = now.toTimeString().slice(0,8);
+  const band = data.risk_band;
+  const bc   = BAND_CSS[band] || BAND_CSS['Normal'];
+  const snap = {};
+  Object.keys(FEATURE_META).forEach(k => {
+    const sl = document.getElementById(`sl-${k}`);
+    if (sl) snap[k] = parseFloat(sl.value);
+  });
+  simHistory.unshift({ time, score: Math.round(data.ensemble_score), band, color: bc.color, snap });
+  if (simHistory.length > 20) simHistory.pop();
+  renderHistory();
+}
+
+function restoreHistoryRun(idx) {
+  const h = simHistory[idx];
+  if (!h || !h.snap) return;
+  syncSlidersToValues(h.snap);
+  runSimulation(true);
+}
+
+function renderHistory() {
+  const log = document.getElementById('historyLog');
+  if (simHistory.length === 0) {
+    log.innerHTML = '<div style="text-align:center;color:var(--text-dim);padding:12px;font-size:12px;">No runs yet.</div>';
+    return;
+  }
+  log.innerHTML = simHistory.map((h, i) => `
+    <div class="log-row" onclick="restoreHistoryRun(${i})" title="Click to reload these 9 parameters">
+      <span class="log-time">${h.time}</span>
+      <span class="log-score" style="color:${h.color}">${h.score}</span>
+      <span class="badge badge-${h.band.replace(' ','-')}">${h.band}</span>
+      <span class="log-reload">↺</span>
+    </div>`).join('');
+}
+
+function clearHistory() {
+  simHistory = [];
+  renderHistory();
+}
+
+// ───────── Error display ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function showError(msg) {
+  document.getElementById('explList').innerHTML = `
+    <div class="error-msg">⚠️ API Error: ${msg}</div>`;
+}
+
+// ───────── Animated number counter ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function animateNum(el, from, to) {
+  const dur = 600;
+  const t0  = performance.now();
+  function step(t) {
+    const p = Math.min((t - t0) / dur, 1);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ───────── Init sliders with gradient tracks ──────────────────────────────────────────────────────────────────────────────────────────
+function initSliderTracks() {
+  Object.entries(FEATURE_META).forEach(([key, meta]) => {
+    const sl  = document.getElementById(`sl-${key}`);
+    if (!sl) return;
+    const val = parseFloat(sl.value);
+    const pct = (val / meta.max) * 100;
+    sl.style.background = `linear-gradient(to right, var(--blue) ${pct}%, var(--border) ${pct}%)`;
+  });
+}
+
+// ───────── Aliaga Case Panel helpers ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function showAliagaPanel() {
+  const panel = document.getElementById('aliagaCasePanel');
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toggleAliagaBody() {
+  const body = document.getElementById('aliagaCaseBody');
+  const btn  = document.getElementById('aliagaToggleBtn');
+  const isHidden = body.style.display === 'none';
+  body.style.display = isHidden ? 'flex' : 'none';
+  btn.textContent = isHidden ? 'Hide Details ▲' : 'Show Details ▼';
+}
+
+// ───────── Groq AI Investigator Copilot ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function _escSimHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function _renderSimMarkdown(md) {
+  return _escSimHtml(md)
+    .replace(/^### (.+)$/gm, '<h4 style="margin:8px 0 4px;color:var(--text)">$1</h4>')
+    .replace(/^## (.+)$/gm, '<h3 style="margin:10px 0 4px;color:var(--blue)">$1</h3>')
+    .replace(/^# (.+)$/gm, '<h2 style="margin:10px 0 6px;color:var(--text)">$1</h2>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code style="background:var(--surface-3);padding:1px 4px;border-radius:3px;">$1</code>')
+    .replace(/^\s*[-*] (.+)$/gm, '<li>$1</li>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+}
+
+async function checkGroqStatus() {
+  const badge = document.getElementById('groqStatusBadge');
+  if (!badge) return;
+  try {
+    const res = await fetch(`${API}/ai/status`);
+    if (!res.ok) throw new Error('Status check failed');
+    const d = await res.json();
+    if (d.configured) {
+      badge.textContent = `● READY (${d.model || 'Groq'})`;
+      badge.style.color = 'var(--green)';
+    } else {
+      badge.textContent = '● API KEY NOT SET';
+      badge.style.color = 'var(--orange)';
+    }
+  } catch (e) {
+    badge.textContent = '● OFFLINE';
+    badge.style.color = 'var(--red)';
+  }
+}
+
+async function generateGroqReport() {
+  const btn = document.getElementById('groqReportBtn');
+  const box = document.getElementById('groqReportBox');
+  if (!btn || !box) return;
+  btn.disabled = true;
+  const origText = btn.textContent;
+  btn.innerHTML = '<span class="spinner"></span> Drafting FIR Report…';
+  box.style.display = 'block';
+  box.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:14px;"><span class="spinner"></span> Contacting Groq LLM…</div>';
+
+  try {
+    const ctx = lastSimData ? {
+      consumer_code: 'SIMULATION-LAB',
+      risk_score: Math.round(lastSimData.ensemble_score),
+      ensemble_score: lastSimData.ensemble_score,
+      risk_band: lastSimData.risk_band,
+      rf_score: lastSimData.rf_score,
+      xgb_score: lastSimData.xgb_score,
+      autoencoder_score: lastSimData.autoencoder_score,
+      explanation: lastSimData.explanation || [],
+      features: lastSimData.features || getFeatures(),
+    } : { consumer_code: 'SIMULATION-LAB', features: getFeatures() };
+
+    const usageGraphHtml = buildReportUsageGraphSvg({
+      consumerCode: 'SIMULATION-LAB',
+      features: ctx.features,
+      print: false,
+    });
+
+    const res = await fetch(`${API}/ai/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ context: ctx }),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || 'Groq AI report failed');
+    lastSimReportRaw = d.report || '';
+    box.innerHTML = `<div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:8px;">MODEL: ${_escSimHtml(d.model || 'Groq')}</div>${usageGraphHtml ? `<div style="margin-bottom:12px;">${usageGraphHtml}</div>` : ''}<div>${_renderSimMarkdown(lastSimReportRaw)}</div>`;
+  } catch (e) {
+    const fallbackGraph = buildReportUsageGraphSvg({
+      consumerCode: 'SIMULATION-LAB',
+      features: (lastSimData && lastSimData.features) ? lastSimData.features : getFeatures(),
+      print: false,
+    });
+    box.innerHTML = `${fallbackGraph ? `<div style="margin-bottom:12px;">${fallbackGraph}</div>` : ''}<div class="error-msg">⚠️ ${_escSimHtml(e.message || 'Cannot generate report')}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
+function printSimulatedDossier() {
+  const feats = (lastSimData && lastSimData.features) ? lastSimData.features : getFeatures();
+  openPrintableDossier({
+    consumerCode: 'SIMULATION-LAB',
+    zone: 'Sandbox Scenario',
+    transformerId: 'LAB-MODEL',
+    riskScore: lastSimData?.ensemble_score ?? 0,
+    riskBand: lastSimData?.risk_band ?? 'Pending',
+    rfScore: lastSimData?.rf_score ?? 0,
+    xgbScore: lastSimData?.xgb_score ?? 0,
+    aeScore: lastSimData?.autoencoder_score ?? 0,
+    features: feats,
+    explanation: lastSimData?.explanation || [],
+    theftSchedule: lastSimData?.theft_schedule,
+    dayScore: lastSimData?.day_score,
+    nightScore: lastSimData?.night_score,
+    recommendedRaidWindow: lastSimData?.recommended_raid_window,
+    reportMarkdown: lastSimReportRaw || ''
+  });
+}
+
+async function sendAiChat() {
+  const input = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('chatSendBtn');
+  const log = document.getElementById('chatLog');
+  if (!input || !log || aiChatBusy) return;
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (aiChatHistory.length === 0) {
+    log.innerHTML = '';
+  }
+
+  aiChatBusy = true;
+  input.value = '';
+  if (sendBtn) sendBtn.disabled = true;
+
+  const userDiv = document.createElement('div');
+  userDiv.style.cssText = 'align-self:flex-end;max-width:88%;padding:6px 10px;border-radius:6px;background:var(--blue-bg);border:1px solid var(--border-2);color:var(--text);';
+  userDiv.textContent = text;
+  log.appendChild(userDiv);
+
+  const thinkingDiv = document.createElement('div');
+  thinkingDiv.style.cssText = 'align-self:flex-start;padding:6px 10px;border-radius:6px;background:var(--surface-3);color:var(--text-muted);';
+  thinkingDiv.innerHTML = '<span class="spinner"></span> Analyzing pattern…';
+  log.appendChild(thinkingDiv);
+  log.scrollTop = log.scrollHeight;
+
+  aiChatHistory.push({ role: 'user', text });
+
+  try {
+    const res = await fetch(`${API}/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: aiChatHistory,
+        context: lastSimData || { features: getFeatures() },
+      }),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || 'Chat request failed');
+    const reply = d.reply || 'No response received.';
+    aiChatHistory.push({ role: 'assistant', text: reply });
+    thinkingDiv.style.color = 'var(--text)';
+    thinkingDiv.innerHTML = _renderSimMarkdown(reply);
+  } catch (e) {
+    aiChatHistory.pop();
+    thinkingDiv.style.color = 'var(--red)';
+    thinkingDiv.textContent = `⚠️ ${e.message || 'AI chat unavailable'}`;
+  } finally {
+    aiChatBusy = false;
+    if (sendBtn) sendBtn.disabled = false;
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+// ───────── Startup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initSliderTracks();
+  renderSignalRadar(getFeatures());
+  checkGroqStatus();
+  // Run once at startup with default (normal) values
+  setTimeout(() => runSimulation(false), 600);
+});
+</script>
+</body>
+</html>

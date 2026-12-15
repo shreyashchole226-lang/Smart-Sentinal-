@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<link rel="icon" type="image/png" href="brand-logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="SmartGrid Sentinel — Consumer Risk Monitor. Interactive theft heatmap, satellite view, AI ensemble scoring, and blockchain evidence generation."/>
+<title>Consumer Risk Monitor — SmartGrid Sentinel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="shared.css"/>
+<script>document.documentElement.setAttribute('data-theme',localStorage.getItem('sgs-theme')||'dark');document.documentElement.setAttribute('data-palette',localStorage.getItem('sgs-palette')||'aurora-emerald');</script>
+<style>
+.grid-consumer { display:grid; grid-template-columns:300px 1fr 360px; gap:20px; height:calc(100vh - var(--header-h) - 64px); }
+.heatmap-wrap { width:100%; flex:1; min-height:340px; position:relative; overflow:hidden; border-radius:var(--radius-sm); border:1px solid var(--border); }
+#map { position:absolute !important; inset:0; width:100%; height:100%; min-height:340px; }
+.panel-scroll { overflow-y:auto; }
+.detail-scroll { overflow-y:auto; display:flex; flex-direction:column; gap:16px; }
+@media(max-width:1200px){ .grid-consumer{ grid-template-columns:280px 1fr; height:auto; }
+  .grid-consumer > *:nth-child(3){ grid-column:1/-1; } }
+@media(max-width:800px){ .grid-consumer{ grid-template-columns:1fr; height:auto; } }
+
+/* Heatmap controls toolbar */
+.map-toolbar {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:12px;
+}
+.map-search {
+  flex:1; min-width:140px;
+  background:var(--surface-2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:5px 10px;
+  color:var(--text); font-family:'JetBrains Mono',monospace; font-size:11px;
+  outline:none;
+}
+.map-search:focus { border-color:var(--blue); }
+.map-select {
+  background:var(--surface-2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:5px 8px;
+  color:var(--text); font-family:'JetBrains Mono',monospace; font-size:10.5px;
+  outline:none; cursor:pointer;
+}
+.filter-pills {
+  display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;
+}
+.pill-btn {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:4px 9px; border-radius:3px; font-family:'JetBrains Mono',monospace;
+  font-size:10px; font-weight:700; cursor:pointer;
+  border:1px solid var(--border); background:var(--surface-2); color:var(--text-muted);
+  transition:all .15s;
+}
+.pill-btn:hover { border-color:var(--border-hi); color:var(--text); }
+.pill-btn.active { border-color:var(--blue); background:var(--blue-bg); color:var(--blue); }
+.pill-btn.sat.active { border-color:var(--purple); background:var(--purple-bg); color:var(--purple); }
+.pill-btn.tour.active { border-color:var(--red); background:var(--red-bg); color:var(--red); }
+
+/* Heatmap scanline overlay */
+@keyframes heatScanX {
+  0%   { left:-2px; opacity:0; }
+  4%   { opacity:1; }
+  96%  { opacity:1; }
+  100% { left:100%; opacity:0; }
+}
+.heatmap-scan-overlay {
+  position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:450;
+}
+.heatmap-scan-line {
+  position:absolute; top:0; bottom:0; width:2px;
+  background: linear-gradient(to bottom, transparent 0%, rgba(152,94,109,.2) 20%, rgba(152,94,109,.9) 50%, rgba(152,94,109,.2) 80%, transparent 100%);
+  box-shadow: 0 0 8px 3px rgba(152,94,109,.45);
+  animation: heatScanX 6s linear infinite;
+}
+[data-theme="light"] .heatmap-scan-line {
+  background: linear-gradient(to bottom, transparent 0%, rgba(73,78,107,.14) 20%, rgba(152,94,109,.65) 50%, rgba(73,78,107,.14) 80%, transparent 100%);
+  box-shadow: 0 0 6px 2px rgba(152,94,109,.26);
+}
+
+/* Floating map HUD */
+.map-hud {
+  position:absolute; top:10px; right:10px; z-index:500;
+  background:rgba(25,34,49,.88); backdrop-filter:blur(8px);
+  border:1px solid var(--border-2); border-radius:4px;
+  padding:6px 10px; font-family:'JetBrains Mono',monospace; font-size:10px;
+  color:var(--text-muted); display:flex; align-items:center; gap:10px;
+  pointer-events:none;
+}
+[data-theme="light"] .map-hud { background:rgba(255,255,255,.92); border-color:#b8aab4; color:#494E6B; }
+
+/* Leaflet theme tweaks */
+.leaflet-container { background:var(--surface-2) !important; font-family:'Inter',sans-serif !important; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background:var(--surface) !important; color:var(--text) !important;
+  border:1px solid var(--border-2) !important; border-radius:6px !important;
+}
+.leaflet-popup-content { margin:10px 12px !important; font-size:12px !important; }
+.sgs-tooltip {
+  background:var(--surface-3) !important; color:var(--text) !important;
+  border:1px solid var(--border-2) !important; border-radius:4px !important;
+  font-family:'JetBrains Mono',monospace !important; font-size:11px !important;
+  padding:4px 8px !important; box-shadow:var(--shadow-lg) !important;
+}
+
+#queueBody tr {
+  animation: rowFadeIn .28s cubic-bezier(.4,0,.2,1) both;
+  animation-delay: calc(var(--row-i, 0) * 25ms);
+  transition: background .15s, transform .15s;
+  cursor: pointer;
+}
+#queueBody tr:hover { background: rgba(73,78,107,.16) !important; transform: translateX(2px); }
+#queueBody tr.active-row { background: rgba(152,94,109,.18) !important; }
+#detail > * { animation: fadeInUp .24s cubic-bezier(.4,0,.2,1) both; }
+.btn-evidence-urgent { animation: sealPulse 1.6s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon" data-logo="brand"></div>
+    <div class="sidebar-logo-text">
+      <div class="sidebar-logo-title">SMARTGRID</div>
+      <div class="sidebar-logo-sub">SENTINEL v1.2</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Navigation</div>
+    <a class="nav-item" data-page="landing.html" href="landing.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Home</a>
+    <a class="nav-item" data-page="index.html" href="index.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> Command Center</a>
+    <a class="nav-item" data-page="consumer.html" href="consumer.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Consumer Risk</a>
+    <a class="nav-item" data-page="consumers.html" href="consumers.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Consumers &amp; Notices</a>
+    <a class="nav-item" data-page="tract.html" href="tract.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> Tract Theft Tracker</a>
+    <a class="nav-item" data-page="satellite.html" href="satellite.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 6a6 6 0 0 1 6 6"/><path d="M12 10a2 2 0 0 1 2 2"/><circle cx="5" cy="19" r="2"/><line x1="7" y1="17" x2="19" y2="5"/></svg></span> Satellite Analysis</a>
+    <a class="nav-item" data-page="evidence.html" href="evidence.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1" fill="currentColor" stroke="none"/></svg></span> Evidence Ledger</a>
+    <a class="nav-item" data-page="simulate.html" href="simulate.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v11l7 7 7-7V3h-4"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M6 17.5c1-1 2-1.5 3-1s2 1.5 3 1 2-1.5 3-1"/></svg></span> Simulation Lab</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="chain-status-sidebar">
+      <div class="chain-dot" id="chainDot"></div>
+      <div class="chain-status-text" id="chainStatusText">CHECKING…</div>
+    </div>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <button class="hamburger" id="hamburger">☰</button>
+      <div class="feature-logo-badge" data-logo="consumer"></div>
+      <div>
+        <div class="page-title">Consumer Risk Monitor</div>
+        <div class="page-subtitle"><span id="consumerCount">—</span> consumers · live risk heatmap</div>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <div class="api-status"><div class="status-dot" id="apiStatusDot"></div><span id="apiStatusText">CONNECTING…</span></div>
+      <button class="theme-toggle" id="themeToggle" title="Switch Theme" aria-label="Toggle theme"></button>
+      <div class="refresh-pill">↻ <span id="refreshCountdown">30s</span></div>
+    </div>
+  </div>
+
+  <div class="content page-wrap">
+    <div class="grid-consumer">
+
+      <!-- LEFT: Summary + Queue -->
+      <section class="panel panel-scroll">
+        <div class="panel-title">Grid Overview</div>
+        <div class="stat-grid" id="summary">
+          <div class="stat total"><div class="stat-num">—</div><div class="stat-label">Consumers</div></div>
+          <div class="stat cases"><div class="stat-num">—</div><div class="stat-label">Open Cases</div></div>
+          <div class="stat critical"><div class="stat-num">—</div><div class="stat-label">Critical</div></div>
+          <div class="stat high-risk"><div class="stat-num">—</div><div class="stat-label">High Risk</div></div>
+          <div class="stat suspicious"><div class="stat-num">—</div><div class="stat-label">Suspicious</div></div>
+          <div class="stat normal"><div class="stat-num">—</div><div class="stat-label">Normal</div></div>
+        </div>
+        <div class="panel-title" style="margin-top:4px;">Inspection Priority Queue</div>
+        <div class="queue-wrap">
+          <table>
+            <thead><tr><th>Consumer</th><th>Zone</th><th>Score</th><th>Band</th></tr></thead>
+            <tbody id="queueBody"><tr><td colspan="4" style="text-align:center;color:var(--text-dim);padding:20px"><span class="spinner"></span></td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CENTER: Interactive Heatmap + Satellite View -->
+      <section class="panel" style="display:flex;flex-direction:column;min-height:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div class="panel-title green" style="margin:0;border:none;padding:0;">Live Theft Risk Heatmap</div>
+          <div style="display:flex;gap:5px;">
+            <button class="pill-btn active" id="base-map" onclick="setBaseLayer('map')">🗺️ Map</button>
+            <button class="pill-btn sat" id="base-sat" onclick="setBaseLayer('sat')">🛰️ Satellite</button>
+            <button class="pill-btn" id="base-grid" onclick="setBaseLayer('grid')">📡 Grid</button>
+          </div>
+        </div>
+
+        <div class="map-toolbar">
+          <input type="text" class="map-search" id="mapSearch" placeholder="Search consumer code or zone…" oninput="applyMapFilters()" onkeydown="if(event.key==='Enter') jumpToFirstMatch()"/>
+          <select class="map-select" id="zoneFilter" onchange="applyMapFilters()">
+            <option value="ALL">All Zones</option>
+          </select>
+          <button class="pill-btn active" id="tog-heat" onclick="toggleLayer('heat')">🔥 Heat Glow</button>
+          <button class="pill-btn active" id="tog-markers" onclick="toggleLayer('markers')">📍 Meters</button>
+          <button class="pill-btn active" id="tog-nodes" onclick="toggleLayer('nodes')">⚡ Nodes</button>
+          <button class="pill-btn sat" id="tog-sat" onclick="toggleLayer('satOverlay')">🛰️ VIIRS</button>
+          <button class="pill-btn active" id="tog-rings" onclick="toggleLayer('rings')" title="Show Transformer Theft Rings">🔗 Rings</button>
+          <button class="pill-btn tour" id="tog-tour" onclick="toggleTour()">▶ Tour</button>
+          <button class="pill-btn" onclick="resetMapView()" title="Fit all visible markers">🎯 Fit</button>
+        </div>
+
+        <div class="filter-pills" id="bandPills">
+          <button class="pill-btn active" data-band="ALL" onclick="setBandFilter('ALL', this)">All <span id="cnt-all"></span></button>
+          <button class="pill-btn" data-band="Critical" onclick="setBandFilter('Critical', this)" style="color:var(--red)">Critical <span id="cnt-crit"></span></button>
+          <button class="pill-btn" data-band="High Risk" onclick="setBandFilter('High Risk', this)" style="color:var(--orange)">High Risk <span id="cnt-high"></span></button>
+          <button class="pill-btn" data-band="Suspicious" onclick="setBandFilter('Suspicious', this)" style="color:var(--yellow)">Suspicious <span id="cnt-susp"></span></button>
+          <button class="pill-btn" data-band="Normal" onclick="setBandFilter('Normal', this)" style="color:var(--green)">Normal <span id="cnt-norm"></span></button>
+        </div>
+
+        <div class="heatmap-wrap">
+          <div class="heatmap-scan-overlay" id="scanOverlay">
+            <div class="heatmap-scan-line"></div>
+          </div>
+          <div class="map-hud" id="mapHud">
+            <span id="hudVisible">0 visible</span>
+            <span>·</span>
+            <span id="hudMode">MAP MODE</span>
+          </div>
+          <div id="map"></div>
+        </div>
+
+        <div class="map-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Normal</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>Suspicious</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>High Risk</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Critical</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--cyan);border-radius:2px;transform:rotate(45deg)"></div>Substation</div>
+          <div class="legend-item"><div class="legend-dot" style="background:transparent;border:2px solid var(--purple)"></div>VIIRS Mismatch</div>
+          <span style="margin-left:auto;font-size:10.5px;color:var(--text-dim)">Click marker or row to run AI ensemble</span>
+        </div>
+      </section>
+
+      <!-- RIGHT: Detail -->
+      <section class="panel panel-scroll">
+        <div class="panel-title">Consumer Detail</div>
+        <div id="detail" class="detail-scroll">
+          <div class="detail-placeholder">
+            <div class="icon">🔍</div>
+            <div>Click a marker or queue row to inspect consumer risk.</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- AI Report Modal -->
+<div id="aiReportModal">
+  <div class="ai-report-box">
+    <div class="ai-report-header">
+      <div class="ai-report-title" id="aiModalTitle">🤖 Groq AI Investigation Report</div>
+      <button class="btn-report-close" onclick="closeAiModal()">✕ Close</button>
+    </div>
+    <div class="ai-report-body" id="aiModalBody">Generating…</div>
+    <div class="ai-report-footer">
+      <button class="btn-report-copy" onclick="copyAiReport()">📋 Copy Markdown</button>
+      <button class="btn-report-copy" onclick="exportConsumerDossier()">🖨️ Print FIR Dossier</button>
+      <span id="aiModalMeta" style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)"></span>
+    </div>
+  </div>
+</div>
+
+<div class="map-tooltip" id="tooltip" style="display:none;pointer-events:none;"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="shared.js"></script>
+<script>
+const HEX_COLOR = {
+  Normal: '#22c97a',
+  Suspicious: '#f5a623',
+  'High Risk': '#e8732a',
+  Critical: '#e03c54',
+};
+
+let allPoints = [];
+let allNodes = [];
+let satPoints = [];
+let allClusters = [];
+let filteredPoints = [];
+let activeBand = 'ALL';
+let baseMode = 'map';
+let layersState = { heat: true, markers: true, nodes: true, satOverlay: false, rings: true };
+let selectedCode = null;
+let focusedTransformerId = null;
+let lastConsumerDetail = null;
+let lastConsumerReadings = null;
+let lastConsumerMonthly = null;
+let lastSealedEvidence = null;
+let lastReportRaw = '';
+let tourTimer = null;
+let tourIdx = 0;
+
+// Leaflet state
+let lMap = null;
+let tileLayers = {};
+let heatLayer = null;
+let markersGroup = null;
+let nodesGroup = null;
+let satGroup = null;
+let ringsGroup = null;
+let pulseMarker = null;
+
+function initLeafletMap() {
+  if (!window.L || lMap) return;
+  lMap = L.map('map', { zoomControl: true, preferCanvas: true }).setView([18.5204, 73.8567], 12);
+
+  tileLayers.dark = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri', maxNativeZoom: 16, maxZoom: 19
+    }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxNativeZoom: 16, maxZoom: 19
+    })
+  ]);
+  tileLayers.light = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri', maxNativeZoom: 16, maxZoom: 19
+    }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxNativeZoom: 16, maxZoom: 19
+    })
+  ]);
+  tileLayers.sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri', maxNativeZoom: 18, maxZoom: 19
+  });
+  tileLayers.satLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 16, maxZoom: 19, opacity: 0.9
+  });
+
+  markersGroup = L.layerGroup().addTo(lMap);
+  nodesGroup = L.layerGroup().addTo(lMap);
+  satGroup = L.layerGroup();
+  ringsGroup = L.layerGroup().addTo(lMap);
+
+  setBaseLayer('map');
+  setTimeout(() => lMap && lMap.invalidateSize(), 150);
+}
+
+function setBaseLayer(mode) {
+  baseMode = mode;
+  ['map', 'sat', 'grid'].forEach(m => {
+    document.getElementById(`base-${m}`).classList.toggle('active', m === mode);
+  });
+  document.getElementById('hudMode').textContent =
+    mode === 'sat' ? 'SATELLITE VIEW' : mode === 'grid' ? 'CYBER GRID' : 'TACTICAL MAP';
+
+  if (!lMap) return;
+  Object.values(tileLayers).forEach(tl => { if (lMap.hasLayer(tl)) lMap.removeLayer(tl); });
+  if (mode === 'sat') {
+    tileLayers.sat.addTo(lMap);
+    tileLayers.satLabels.addTo(lMap);
+  } else if (mode === 'map') {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    (isLight ? tileLayers.light : tileLayers.dark).addTo(lMap);
+  }
+}
+
+function toggleLayer(name) {
+  layersState[name] = !layersState[name];
+  const btnId = name === 'satOverlay' ? 'tog-sat' : name === 'heat' ? 'tog-heat' : name === 'markers' ? 'tog-markers' : name === 'rings' ? 'tog-rings' : 'tog-nodes';
+  document.getElementById(btnId).classList.toggle('active', layersState[name]);
+  renderMapLayers();
+}
+
+function setBandFilter(band, btn) {
+  activeBand = band;
+  document.querySelectorAll('#bandPills .pill-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  applyMapFilters();
+}
+
+function applyMapFilters() {
+  const q = (document.getElementById('mapSearch').value || '').trim().toLowerCase();
+  const z = document.getElementById('zoneFilter').value;
+
+  filteredPoints = allPoints.filter(p => {
+    if (activeBand !== 'ALL' && p.risk_band !== activeBand) return false;
+    if (z !== 'ALL' && p.zone !== z) return false;
+    if (q) {
+      const hay = `${p.consumer_code} ${p.name || ''} ${p.zone} ${p.transformer_id || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('hudVisible').textContent = `${filteredPoints.length} / ${allPoints.length} visible`;
+  renderMapLayers();
+  renderQueueFromFiltered();
+}
+
+function jumpToFirstMatch() {
+  if (filteredPoints.length > 0) {
+    focusConsumer(filteredPoints[0]);
+  }
+}
+
+function focusConsumer(p) {
+  if (lMap) {
+    lMap.flyTo([p.latitude, p.longitude], 15, { duration: 0.7 });
+    if (pulseMarker) lMap.removeLayer(pulseMarker);
+    pulseMarker = L.circleMarker([p.latitude, p.longitude], {
+      radius: 16, color: '#00c4a0', weight: 2.5, fillOpacity: 0.12
+    }).addTo(lMap);
+  }
+  showConsumerDetail(p.consumer_code);
+}
+
+function resetMapView() {
+  if (!lMap || !filteredPoints.length) return;
+  const bounds = L.latLngBounds(filteredPoints.map(p => [p.latitude, p.longitude]));
+  lMap.fitBounds(bounds.pad(0.08));
+}
+
+function toggleTour() {
+  const btn = document.getElementById('tog-tour');
+  if (tourTimer) {
+    clearInterval(tourTimer);
+    tourTimer = null;
+    btn.classList.remove('active');
+    btn.textContent = '▶ Tour';
+    return;
+  }
+  const targets = [...allPoints].filter(p => p.risk_score >= 60).sort((a, b) => b.risk_score - a.risk_score).slice(0, 12);
+  if (!targets.length) return;
+  btn.classList.add('active');
+  btn.textContent = '⏸ Stop Tour';
+  tourIdx = 0;
+  focusConsumer(targets[0]);
+  tourTimer = setInterval(() => {
+    tourIdx = (tourIdx + 1) % targets.length;
+    focusConsumer(targets[tourIdx]);
+  }, 4000);
+}
+
+function renderMapLayers() {
+  if (!lMap) {
+    renderFallbackGrid();
+    return;
+  }
+  lMap.invalidateSize();
+
+  // 1. Heat layer
+  if (heatLayer) { lMap.removeLayer(heatLayer); heatLayer = null; }
+  if (layersState.heat && L.heatLayer && filteredPoints.length) {
+    try {
+      const heatData = filteredPoints
+        .filter(p => p.risk_score > 0)
+        .map(p => [p.latitude, p.longitude, Math.max(0.15, p.risk_score / 100)]);
+      if (heatData.length && lMap.getSize().x > 0 && lMap.getSize().y > 0) {
+        heatLayer = L.heatLayer(heatData, {
+          radius: 26, blur: 20, maxZoom: 16,
+          gradient: { 0.2: '#22c97a', 0.45: '#f5a623', 0.7: '#e8732a', 1.0: '#e03c54' }
+        }).addTo(lMap);
+      }
+    } catch (e) { console.warn('Heat layer warning:', e); }
+  }
+
+  // 2. Consumer markers
+  markersGroup.clearLayers();
+  if (layersState.markers) {
+    filteredPoints.forEach(p => {
+      const col = HEX_COLOR[p.risk_band] || '#888';
+      const isCrit = p.risk_band === 'Critical' || p.risk_band === 'High Risk';
+      const cm = L.circleMarker([p.latitude, p.longitude], {
+        radius: isCrit ? 6.5 : 4.2,
+        color: '#ffffff',
+        weight: isCrit ? 1.5 : 0.7,
+        fillColor: col,
+        fillOpacity: isCrit ? 0.95 : 0.78,
+      });
+      cm.bindTooltip(
+        `<b>${p.consumer_code.slice(0,16)}</b> · ${p.zone}<br>Risk: <b style="color:${col}">${p.risk_score.toFixed(1)} (${p.risk_band})</b>` +
+        (p.transformer_id ? `<br>TXF: ${p.transformer_id}` : ''),
+        { className: 'sgs-tooltip', direction: 'top', offset: [0, -6] }
+      );
+      cm.on('click', () => focusConsumer(p));
+      cm.addTo(markersGroup);
+    });
+  }
+
+  // 3. Substation / supply nodes
+  nodesGroup.clearLayers();
+  if (layersState.nodes && allNodes.length) {
+    allNodes.forEach(n => {
+      const icon = L.divIcon({
+        className: '',
+        html: `<div style="width:16px;height:16px;background:#00c4a0;border:2px solid #fff;transform:rotate(45deg);box-shadow:0 0 10px #00c4a0;"></div>`,
+        iconSize: [16, 16], iconAnchor: [8, 8]
+      });
+      const m = L.marker([n.latitude, n.longitude], { icon });
+      m.bindTooltip(`<b>⚡ ${n.node_code} — ${n.name}</b><br>${n.zone} · ${n.capacity_kw} kW · ${n.tract_count} tracts`, { className: 'sgs-tooltip' });
+      m.addTo(nodesGroup);
+    });
+  }
+
+  // 4. Satellite VIIRS mismatch overlay
+  satGroup.clearLayers();
+  if (layersState.satOverlay && satPoints.length) {
+    if (!lMap.hasLayer(satGroup)) satGroup.addTo(lMap);
+    satPoints.forEach(sp => {
+      if (sp.mismatch_status === 'Normal') return;
+      const col = HEX_COLOR[sp.mismatch_status] || '#8b5cf6';
+      const ring = L.circleMarker([sp.latitude, sp.longitude], {
+        radius: 11, color: '#8b5cf6', weight: 2, fillColor: col, fillOpacity: 0.15, dashArray: '3,3'
+      });
+      ring.bindTooltip(`🛰️ <b>${sp.consumer_code.slice(0,14)}</b><br>Radiance: ${sp.radiance} · Mismatch: ${sp.mismatch_pct}% (${sp.mismatch_status})`, { className: 'sgs-tooltip' });
+      ring.on('click', () => showConsumerDetail(sp.consumer_code));
+      ring.addTo(satGroup);
+    });
+  } else if (lMap.hasLayer(satGroup)) {
+    lMap.removeLayer(satGroup);
+  }
+
+  // 5. Transformer Theft-Ring peer clusters
+  if (ringsGroup) {
+    ringsGroup.clearLayers();
+    if (layersState.rings && allClusters.length) {
+      if (!lMap.hasLayer(ringsGroup)) ringsGroup.addTo(lMap);
+      const targets = focusedTransformerId
+        ? allClusters.filter(cl => cl.transformer_id === focusedTransformerId)
+        : allClusters.filter(cl => cl.ring_status === 'RING DETECTED');
+      targets.forEach(cl => {
+        const isRing = cl.ring_status === 'RING DETECTED';
+        const lineCol = isRing ? '#e03c54' : '#f5a623';
+        (cl.members || []).forEach(m => {
+          if (m.risk_band === 'Normal' && !focusedTransformerId) return;
+          L.polyline([[cl.center_lat, cl.center_lon], [m.latitude, m.longitude]], {
+            color: m.risk_band === 'Critical' ? '#e03c54' : m.risk_band === 'High Risk' ? '#e8732a' : lineCol,
+            weight: focusedTransformerId ? 2 : 1.4,
+            opacity: focusedTransformerId ? 0.78 : 0.45,
+            dashArray: '4,4'
+          }).addTo(ringsGroup);
+        });
+        const hub = L.circleMarker([cl.center_lat, cl.center_lon], {
+          radius: 8, color: '#fff', weight: 2, fillColor: lineCol, fillOpacity: 0.9
+        });
+        hub.bindTooltip(
+          `<b>🔗 ${cl.transformer_id} (${cl.ring_status})</b><br>` +
+          `Peers: ${cl.member_count} · Flagged: <b>${cl.flagged_count}</b> · Avg Risk: ${cl.avg_risk_score}%` +
+          (cl.unaccounted_pct != null ? `<br>Cluster Deficit: ${cl.unaccounted_kwh} kWh (${cl.unaccounted_pct}%)` : ''),
+          { className: 'sgs-tooltip' }
+        );
+        hub.on('click', () => focusTransformerRing(cl.transformer_id));
+        hub.addTo(ringsGroup);
+      });
+    } else if (lMap.hasLayer(ringsGroup)) {
+      lMap.removeLayer(ringsGroup);
+    }
+  }
+}
+
+function renderFallbackGrid() {
+  const map = document.getElementById('map'); map.innerHTML = '';
+  if (!filteredPoints.length) return;
+  const lats = filteredPoints.map(p=>p.latitude), lons = filteredPoints.map(p=>p.longitude);
+  const latMin=Math.min(...lats), latMax=Math.max(...lats);
+  const lonMin=Math.min(...lons), lonMax=Math.max(...lons);
+  const latRange = (latMax - latMin) || 1, lonRange = (lonMax - lonMin) || 1;
+  const tooltip = document.getElementById('tooltip');
+  map.style.position = 'relative';
+  filteredPoints.forEach(p => {
+    const x = ((p.longitude - lonMin) / lonRange) * 90 + 5;
+    const y = 100 - (((p.latitude - latMin) / latRange) * 90 + 5);
+    const dot = document.createElement('div');
+    dot.className = `dot ${BC(p.risk_band)}`;
+    dot.style.cssText = `position:absolute;left:${x}%;top:${y}%;background:${BAND_COLOR[p.risk_band]||'#888'};color:${BAND_COLOR[p.risk_band]||'#888'};cursor:pointer;`;
+    dot.addEventListener('mouseenter', e => {
+      tooltip.style.display = 'block';
+      tooltip.innerHTML = `<b>${p.consumer_code.slice(0,16)}</b> &nbsp; ${p.risk_band} &nbsp; <b>${p.risk_score.toFixed(1)}</b>`;
+      tooltip.style.left = `${e.clientX+12}px`; tooltip.style.top = `${e.clientY-28}px`;
+    });
+    dot.addEventListener('mouseleave', () => tooltip.style.display='none');
+    dot.addEventListener('click', () => showConsumerDetail(p.consumer_code));
+    map.appendChild(dot);
+  });
+}
+
+function renderQueueFromFiltered() {
+  const ranked = [...filteredPoints].sort((a, b) => (b.risk_score || 0) - (a.risk_score || 0)).slice(0, 30);
+  const body = document.getElementById('queueBody');
+  if (!ranked.length) {
+    body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-dim);padding:16px">No consumers match filters.</td></tr>';
+    return;
+  }
+  body.innerHTML = ranked.map((r, i) => {
+    const short = r.consumer_code.slice(0, 14) + (r.consumer_code.length > 14 ? '…' : '');
+    const activeCls = selectedCode === r.consumer_code ? 'active-row' : '';
+    return `<tr class="${activeCls}" style="--row-i:${i}" onclick="focusByCode('${r.consumer_code}')" title="${r.consumer_code}">
+      <td class="mono" style="font-weight:700;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${short}</td>
+      <td class="text-muted">${r.zone}</td>
+      <td class="mono" style="font-weight:700;color:${BAND_COLOR[r.risk_band]||'#888'}">${(r.risk_score||0).toFixed(0)}</td>
+      <td><span class="badge badge-${BC(r.risk_band)}">${r.risk_band}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function focusByCode(code) {
+  const p = allPoints.find(x => x.consumer_code === code);
+  if (p) focusConsumer(p);
+  else showConsumerDetail(code);
+}
+
+async function loadSummary() {
+  const res = await fetch(`${API}/dashboard/summary`);
+  if (!res.ok) throw new Error(`Summary HTTP ${res.status}`);
+  const s = await res.json();
+  const nums = [s.total_consumers, s.open_cases, s.critical, s.high_risk, s.suspicious, s.normal];
+  document.querySelectorAll('#summary .stat-num').forEach((el, i) => {
+    if (nums[i] != null) animateCount(el, nums[i], 700);
+  });
+  const cc = document.getElementById('consumerCount');
+  if (cc && s.total_consumers != null) cc.textContent = s.total_consumers.toLocaleString();
+}
+
+let firstLoadDone = false;
+async function loadHeatmapData() {
+  initLeafletMap();
+  const [hmRes, nodes, sat, clusters] = await Promise.all([
+    fetch(`${API}/risk/heatmap`),
+    fetch(`${API}/supply-nodes`).then(r=>r.ok?r.json():[]).catch(() => []),
+    fetch(`${API}/satellite/heatmap`).then(r=>r.ok?r.json():[]).catch(() => []),
+    fetch(`${API}/transformers/clusters`).then(r=>r.ok?r.json():[]).catch(() => []),
+  ]);
+  if (!hmRes.ok) throw new Error(`Heatmap HTTP ${hmRes.status}`);
+  const points = await hmRes.json();
+  allPoints = points;
+  allNodes = nodes;
+  satPoints = sat;
+  allClusters = clusters;
+
+  // Populate zone dropdown once
+  const zSel = document.getElementById('zoneFilter');
+  const prevZ = zSel.value;
+  const zones = [...new Set(points.map(p => p.zone).filter(Boolean))].sort();
+  zSel.innerHTML = `<option value="ALL">All Zones (${zones.length})</option>` +
+    zones.map(z => `<option value="${z}">${z}</option>`).join('');
+  if (zones.includes(prevZ)) zSel.value = prevZ;
+
+  // Band counts
+  const counts = { Critical: 0, 'High Risk': 0, Suspicious: 0, Normal: 0 };
+  points.forEach(p => { if (counts[p.risk_band] !== undefined) counts[p.risk_band]++; });
+  document.getElementById('cnt-all').textContent  = `(${points.length})`;
+  document.getElementById('cnt-crit').textContent = `(${counts['Critical']})`;
+  document.getElementById('cnt-high').textContent = `(${counts['High Risk']})`;
+  document.getElementById('cnt-susp').textContent = `(${counts['Suspicious']})`;
+  document.getElementById('cnt-norm').textContent = `(${counts['Normal']})`;
+
+  applyMapFilters();
+  if (!firstLoadDone) {
+    firstLoadDone = true;
+    resetMapView();
+    const urlCode = new URLSearchParams(location.search).get('code');
+    if (urlCode) {
+      focusByCode(urlCode);
+    }
+  }
+}
+
+async function showConsumerDetail(code) {
+  selectedCode = code;
+  renderQueueFromFiltered();
+  const el = document.getElementById('detail');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted)"><span class="spinner"></span> Scoring ${code}…</div>`;
+  let d;
+  try {
+    const res = await fetch(`${API}/score/${encodeURIComponent(code)}`);
+    if (!res.ok) { const e=await res.json(); el.innerHTML=`<div class="error-msg">Error: ${e.detail||'Unknown'}</div>`; return; }
+    d = await res.json();
+  } catch(e) { el.innerHTML=`<div class="error-msg">Cannot reach API.</div>`; return; }
+
+  lastConsumerDetail = d;
+  lastConsumerReadings = null;
+  lastConsumerMonthly = null;
+  lastSealedEvidence = null;
+  lastReportRaw = '';
+  const color = BAND_COLOR[d.risk_band]||'#888';
+  const cls = BC(d.risk_band);
+  const score = d.ensemble_score;
+  const ptMeta = allPoints.find(p => p.consumer_code === code);
+  const tId = ptMeta?.transformer_id || null;
+  let peerCluster = tId ? allClusters.find(cl => cl.transformer_id === tId) : null;
+  if (tId && !peerCluster) {
+    try {
+      const cr = await fetch(`${API}/transformers/${encodeURIComponent(tId)}/cluster`);
+      if (cr.ok) peerCluster = await cr.json();
+    } catch (e) {}
+  }
+
+  const featureLabels = {
+    avg_kwh_7d:'Avg kWh (7d)', avg_kwh_prior_30d:'Avg kWh (30d)',
+    pct_drop_recent_vs_baseline:'Consumption drop', night_current_ratio:'Night current ratio',
+    voltage_current_mismatch:'V/I mismatch', power_factor_avg:'PF avg',
+    power_factor_std:'PF std dev', load_vs_contracted_ratio:'Load vs contracted',
+    transformer_loss_share:'Transformer loss share'
+  };
+  const featureRows = d.features
+    ? Object.entries(d.features).map(([k,v])=>`<tr><td>${featureLabels[k]||k}</td><td>${typeof v==='number'?v.toFixed(3):v}</td></tr>`).join('')
+    : '';
+
+  const ringHtml = peerCluster ? `
+    <div class="explanation-wrap" style="background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:var(--accent);">🔗 PEER CLUSTER · ${peerCluster.transformer_id}</span>
+        <span class="badge ${peerCluster.ring_status === 'RING DETECTED' ? 'badge-Critical' : peerCluster.ring_status === 'ELEVATED' ? 'badge-Suspicious' : 'badge-Normal'}">${peerCluster.ring_status}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">
+        Peers: <b>${peerCluster.member_count}</b> · Flagged: <b style="color:var(--red)">${peerCluster.flagged_count}</b> · Avg Risk: <b>${peerCluster.avg_risk_score}%</b>
+        ${peerCluster.unaccounted_pct != null ? ` · Feeder Deficit: <b>${peerCluster.unaccounted_pct}%</b>` : ''}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        ${(peerCluster.members || []).filter(m => m.consumer_code !== code).slice(0, 4).map(m => `
+          <button type="button" class="btn-sm" onclick="focusByCode('${m.consumer_code}')" title="Inspect sibling ${m.consumer_code}">
+            ${m.consumer_code.slice(0, 8)} (${m.risk_score.toFixed(0)}%)
+          </button>`).join('')}
+      </div>
+      <button type="button" id="focusRingBtn" class="btn-sm" onclick="focusTransformerRing('${peerCluster.transformer_id}')" style="width:100%;justify-content:center;">
+        ${focusedTransformerId === peerCluster.transformer_id ? '🎯 Showing All Theft Rings' : '🔗 Isolate This Transformer Ring on Map'}
+      </button>
+    </div>` : '';
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span class="mono" style="font-size:15px;font-weight:900;word-break:break-all">${d.consumer_code}</span>
+      <span class="badge badge-${cls}">${d.risk_band}</span>
+      <span style="margin-left:auto;font-size:11px;color:var(--text-muted)">${d.zone}</span>
+    </div>
+    <div class="score-bar-wrap">
+      <div class="score-label-row">
+        <span class="score-title">Ensemble Risk Score</span>
+        <span class="score-value" style="color:${color}">${score.toFixed(1)}<span style="font-size:14px;font-weight:400;color:var(--text-muted)">%</span></span>
+      </div>
+      <div class="score-track"><div class="score-fill" style="width:${score}%;background:${color}"></div></div>
+      <div class="model-scores">
+        <div class="model-score"><div class="model-score-val">${d.rf_score.toFixed(0)}</div><div class="model-score-lbl">Rand. Forest</div></div>
+        <div class="model-score"><div class="model-score-val">${d.xgb_score.toFixed(0)}</div><div class="model-score-lbl">Grad. Boost</div></div>
+        <div class="model-score"><div class="model-score-val">${d.autoencoder_score.toFixed(0)}</div><div class="model-score-lbl">Autoencoder</div></div>
+      </div>
+    </div>
+    ${buildDayNightScheduleCard(d)}
+    ${ringHtml}
+    ${featureRows?`<div class="feature-table-wrap"><div class="feature-table-title">Feature Vector (9 signals)</div><table class="feature-table"><tbody>${featureRows}</tbody></table></div>`:''}
+    <div class="explanation-wrap">
+      <div class="explanation-title">AI Explanation</div>
+      <div class="explanation-list">${d.explanation.map(e=>`<div class="explanation-item">${e}</div>`).join('')}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+      <a class="btn-outline" style="justify-content:center;font-size:11px;padding:7px;" href="satellite.html?code=${encodeURIComponent(code)}">🛰️ Satellite</a>
+      <button class="btn-outline" style="justify-content:center;font-size:11px;padding:7px;" onclick="openAiReport()">🤖 AI Report</button>
+      <button class="btn-outline" style="justify-content:center;font-size:11px;padding:7px;" onclick="exportConsumerDossier()">🖨️ Dossier</button>
+    </div>
+    <button class="btn-primary${['High Risk','Critical'].includes(d.risk_band) ? ' btn-evidence-urgent' : ''}" id="evidenceBtn" onclick="createEvidence('${code}')">🔒 Generate Blockchain Evidence</button>
+    <div id="evidenceResult"></div>`;
+}
+
+function focusTransformerRing(tid) {
+  focusedTransformerId = (focusedTransformerId === tid) ? null : tid;
+  if (!layersState.rings) {
+    layersState.rings = true;
+    document.getElementById('tog-rings')?.classList.add('active');
+  }
+  renderMapLayers();
+  const cl = allClusters.find(c => c.transformer_id === tid);
+  if (focusedTransformerId && cl && lMap && cl.members?.length) {
+    const b = L.latLngBounds(cl.members.map(m => [m.latitude, m.longitude]));
+    lMap.fitBounds(b.pad(0.22));
+    showToast(`🔗 Isolating peer ring ${tid} (${cl.flagged_count}/${cl.member_count} flagged)`, 'info');
+  } else {
+    showToast('🔗 Showing all cluster rings', 'info');
+  }
+  const btn = document.getElementById('focusRingBtn');
+  if (btn) {
+    btn.textContent = focusedTransformerId === tid
+      ? '🎯 Showing All Theft Rings'
+      : '🔗 Isolate This Transformer Ring on Map';
+  }
+}
+
+async function _ensureConsumerHistory(code) {
+  const [rdRes, moRes] = await Promise.allSettled([
+    lastConsumerReadings
+      ? Promise.resolve(lastConsumerReadings)
+      : fetch(`${API}/consumers/${encodeURIComponent(code)}/readings`).then(r => (r.ok ? r.json() : [])),
+    lastConsumerMonthly
+      ? Promise.resolve(lastConsumerMonthly)
+      : fetch(`${API}/consumers/${encodeURIComponent(code)}/monthly`).then(r => (r.ok ? r.json() : null)),
+  ]);
+  if (lastConsumerDetail?.consumer_code !== code) return { readings: [], monthly: [] };
+  if (rdRes.status === 'fulfilled' && Array.isArray(rdRes.value)) lastConsumerReadings = rdRes.value;
+  if (moRes.status === 'fulfilled' && moRes.value) lastConsumerMonthly = moRes.value;
+  return {
+    readings: lastConsumerReadings || [],
+    monthly: (lastConsumerMonthly && Array.isArray(lastConsumerMonthly.months)) ? lastConsumerMonthly.months : [],
+  };
+}
+
+async function exportConsumerDossier() {
+  if (!lastConsumerDetail) return;
+  // Open window synchronously inside click handler so popup blockers never intercept after await
+  const w = window.open('', '_blank', 'width=940,height=980');
+  if (!w) {
+    showToast('Please allow pop-ups to open the Printable Dossier', 'warn');
+    return;
+  }
+  w.document.write('<html><body style="font-family:sans-serif;padding:40px;color:#334155;">Preparing Forensic FIR Dossier…</body></html>');
+
+  const code = lastConsumerDetail.consumer_code;
+  const ptMeta = allPoints.find(p => p.consumer_code === code);
+  const [satRes, hist] = await Promise.all([
+    fetch(`${API}/satellite/${encodeURIComponent(code)}`).then(r => (r.ok ? r.json() : null)).catch(() => null),
+    _ensureConsumerHistory(code),
+  ]);
+  openPrintableDossier({
+    targetWindow: w,
+    consumerCode: code,
+    zone: lastConsumerDetail.zone,
+    transformerId: ptMeta?.transformer_id || null,
+    riskScore: lastConsumerDetail.ensemble_score,
+    riskBand: lastConsumerDetail.risk_band,
+    rfScore: lastConsumerDetail.rf_score,
+    xgbScore: lastConsumerDetail.xgb_score,
+    aeScore: lastConsumerDetail.autoencoder_score,
+    features: lastConsumerDetail.features,
+    explanation: lastConsumerDetail.explanation,
+    theftSchedule: lastConsumerDetail.theft_schedule,
+    dayScore: lastConsumerDetail.day_score,
+    nightScore: lastConsumerDetail.night_score,
+    recommendedRaidWindow: lastConsumerDetail.recommended_raid_window,
+    readings: hist.readings,
+    monthly: hist.monthly,
+    satellite: satRes,
+    evidence: lastSealedEvidence,
+    reportMarkdown: lastReportRaw || ''
+  });
+}
+
+async function openAiReport() {
+  if (!lastConsumerDetail) return;
+  const code = lastConsumerDetail.consumer_code;
+  const modal = document.getElementById('aiReportModal');
+  const body = document.getElementById('aiModalBody');
+  document.getElementById('aiModalTitle').textContent = `🤖 AI Case Report — ${code.slice(0,16)}`;
+  document.getElementById('aiModalMeta').textContent = 'Generating via Groq LLM…';
+  body.innerHTML = '<div style="text-align:center;padding:40px;"><span class="spinner"></span> Drafting FIR-ready investigation report &amp; usage graph…</div>';
+  modal.classList.add('open');
+
+  try {
+    const [res, hist] = await Promise.all([
+      fetch(`${API}/ai/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ context: lastConsumerDetail })
+      }),
+      _ensureConsumerHistory(code),
+    ]);
+    const usageGraphHtml = buildReportUsageGraphSvg({
+      consumerCode: code,
+      features: lastConsumerDetail.features,
+      readings: hist.readings,
+      monthly: hist.monthly,
+      print: false,
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || 'Report generation failed');
+    lastReportRaw = d.report || '';
+    document.getElementById('aiModalMeta').textContent = `Model: ${d.model || 'Groq'}`;
+    body.innerHTML = `${usageGraphHtml ? `<div style="margin-bottom:16px;">${usageGraphHtml}</div>` : ''}${renderMarkdownSimple(lastReportRaw)}`;
+  } catch (e) {
+    const fallbackGraph = buildReportUsageGraphSvg({
+      consumerCode: code,
+      features: lastConsumerDetail.features,
+      readings: lastConsumerReadings || [],
+      monthly: (lastConsumerMonthly && lastConsumerMonthly.months) || [],
+      print: false,
+    });
+    body.innerHTML = `${fallbackGraph ? `<div style="margin-bottom:16px;">${fallbackGraph}</div>` : ''}<div class="error-msg">${e.message}</div>`;
+  }
+}
+
+function closeAiModal() { document.getElementById('aiReportModal').classList.remove('open'); }
+function copyAiReport() {
+  if (lastReportRaw) {
+    navigator.clipboard?.writeText(lastReportRaw);
+    showToast('📋 FIR report copied to clipboard', 'success');
+  }
+}
+
+function renderMarkdownSimple(md) {
+  return md
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^\s*[-*] (.+)$/gm, '<li>$1</li>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+}
+
+async function createEvidence(code) {
+  const btn = document.getElementById('evidenceBtn'), box = document.getElementById('evidenceResult');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Sealing…'; box.innerHTML = '';
+  try {
+    const res = await fetch(`${API}/evidence/${encodeURIComponent(code)}`, { method: 'POST' });
+    const d = await res.json();
+    if (!res.ok) { box.innerHTML = `<div class="error-msg">${d.detail || 'Error sealing evidence.'}</div>`; return; }
+    lastSealedEvidence = d;
+    box.innerHTML = `<div class="evidence-result">
+      <div class="ev-field-label">Case ID</div><div style="font-weight:700;font-size:13px;margin-bottom:8px">${d.case_id}</div>
+      <div class="ev-field-label">Block #${d.block_index} Hash</div><div class="ev-field-val">${d.block_hash}</div>
+      <div class="ev-field-label">Evidence Hash</div><div class="ev-field-val">${d.evidence_hash}</div>
+      <button class="btn-outline" style="margin-top:8px" onclick="verifyEvidence('${d.case_id}')">🔍 Verify Integrity</button>
+      <div id="verifyResult"></div>
+    </div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="error-msg">Cannot reach API while sealing evidence.</div>`;
+  } finally {
+    btn.disabled = false; btn.innerHTML = '🔒 Generate Blockchain Evidence';
+  }
+}
+
+async function verifyEvidence(caseId) {
+  const out = document.getElementById('verifyResult');
+  try {
+    const res = await fetch(`${API}/evidence/verify/${encodeURIComponent(caseId)}`);
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || 'Verification failed');
+    out.innerHTML = d.verified
+      ? `<div class="verify-ok">✅ VERIFIED — matches blockchain record</div>`
+      : `<div class="verify-fail">❌ HASH MISMATCH — ${d.reason || ''}</div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="error-msg">${e.message || 'Verification unavailable'}</div>`;
+  }
+}
+
+async function refreshAll() {
+  try { await Promise.all([loadSummary(), loadHeatmapData()]); }
+  catch(e) { console.warn('Refresh error:', e); }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Keep map tile style synced with theme toggle and resize cleanly when sidebar toggles
+  document.querySelectorAll('.theme-toggle').forEach(btn => {
+    btn.addEventListener('click', () => setTimeout(() => { if (baseMode === 'map') setBaseLayer('map'); }, 40));
+  });
+  window.addEventListener('resize', () => { if (lMap) lMap.invalidateSize(); });
+  refreshAll();
+  startCountdown(refreshAll);
+});
+</script>
+</body>
+</html>

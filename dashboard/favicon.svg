@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#29334d"/>
+      <stop offset="100%" stop-color="#192231"/>
+    </linearGradient>
+    <linearGradient id="ribbonL" x1="18" y1="14" x2="34" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f0edf2"/>
+      <stop offset="100%" stop-color="#98878F"/>
+    </linearGradient>
+    <linearGradient id="ribbonR" x1="30" y1="14" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c88496"/>
+      <stop offset="100%" stop-color="#985E6D"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#bgGrad)" stroke="#494E6B" stroke-width="2"/>
+  <path d="M18 47L28.5 17H35.5L25 47H18Z" fill="url(#ribbonL)"/>
+  <path d="M35.5 17L46 47H39L32 26.5L35.5 17Z" fill="url(#ribbonR)"/>
+  <circle cx="46" cy="18" r="3" fill="#985E6D"/>
+</svg>

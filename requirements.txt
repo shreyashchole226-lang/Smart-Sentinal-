@@ -1,0 +1,31 @@
+# ─── Web framework ───────────────────────────────────────────────────────────
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+aiofiles>=23.2.0             # required by FastAPI StaticFiles (dashboard serving)
+
+# ─── Database — Supabase ─────────────────────────────────────────────────────
+supabase>=2.0.0                # Supabase Python client (PostgREST + auth + storage)
+
+# ─── Configuration ────────────────────────────────────────────────────────────
+python-dotenv>=1.0.0           # loads .env into os.environ
+
+# ─── Validation ───────────────────────────────────────────────────────────────
+pydantic==2.13.4
+python-multipart==0.0.9
+
+# ─── ML / data ────────────────────────────────────────────────────────────────
+scikit-learn>=1.3.0
+pandas>=2.0.0
+numpy>=1.26.0
+joblib>=1.3.0
+
+# ─── HTTP client (satellite API + Groq AI) ────────────────────────────────────
+httpx>=0.27.0                  # async HTTP client used by gemini_ai.py (Groq API)
+requests>=2.31.0               # used by satellite.py to query NASA EarthData LAADS DAAC
+
+# ─── Optional upgrades (uncomment to install) ─────────────────────────────────
+# xgboost>=2.0.0        # drop-in for GradientBoostingClassifier (same API)
+# shap>=0.44.0          # replace rule-based _explain() with SHAP attribution
+# paho-mqtt>=2.0.0      # replace iot_simulator.py with real MQTT ingestion
+# rasterio>=1.3.0       # read VIIRS HDF5 granules at pixel level (satellite.py)
+# h5py>=3.10.0          # parse raw VNP46A1 HDF5 files from NASA EarthData
